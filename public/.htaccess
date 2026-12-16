@@ -1,0 +1,44 @@
+# Alles, was keine Datei ist, beantwortet index.php
+Options -Indexes
+DirectoryIndex index.php index.html
+<FilesMatch "^\.">
+  Require all denied
+</FilesMatch>
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # Immer HTTPS (außer bei lokaler Entwicklung)
+  RewriteCond %{HTTPS} !=on
+  RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+  RewriteCond %{HTTP_HOST} !^(localhost|127\.0\.0\.1)(:\d+)?$
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+
+  # Schnittstelle der Spiele
+  RewriteRule ^play/[a-z0-9-]+/api/ index.php [L]
+
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule ^ index.php [L]
+</IfModule>
+
+# Im Ordner der Spiele läuft kein PHP, auch wenn dort versehentlich welches landet
+<IfModule mod_rewrite.c>
+  RewriteRule ^play/(?!.*/api/).*\.(php\d?|phtml|phar)$ - [F,NC,L]
+</IfModule>
+
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  # Spiele: eigene Skripte, Bilder aus dem Speicher (Phaser), keine fremden Server
+  <If "%{REQUEST_URI} =~ m#^/play/# && %{REQUEST_URI} !~ m#/api/#">
+    Header always set Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+    Header always set Referrer-Policy "same-origin"
+    Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+  </If>
+  <If "%{REQUEST_URI} =~ m#^/assets/#">
+    Header set Cache-Control "public, max-age=2592000"
+  </If>
+  <If "%{REQUEST_URI} =~ m#^/play/.*(/|index\.html)$#">
+    Header set Cache-Control "no-cache"
+  </If>
+</IfModule>

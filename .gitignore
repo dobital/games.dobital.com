@@ -1,0 +1,10 @@
+# Zugangsdaten und Laufzeitdaten
+config/config.php
+var/*
+!var/.gitkeep
+!var/.htaccess
+# Importierte Spiele (php bin/import-game.php …)
+public/play/*
+!public/play/.gitkeep
+games/*/validate.php
+games/*/gamedata.json

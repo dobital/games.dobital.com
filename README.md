@@ -1,0 +1,88 @@
+# games.dobital.com
+
+Portal für selbst entwickelte Browser-Spiele: Startseite mit Bestenlisten, Konten mit bestätigter E-Mail-Adresse, Speicherpunkte, exklusive Level, Newsletter und Verwaltung.
+
+PHP ab 8.1 und MySQL/MariaDB, ohne Framework, ohne Composer, ohne Build-Schritt. Gebraucht werden die PHP-Module `pdo_mysql`, `sodium` und `openssl`.
+
+## Aufbau
+
+- `public/` – der einzige öffentliche Ordner: `index.php` nimmt alle Anfragen an, `play/<kürzel>/` enthält die Spiele
+- `src/` – Programmcode, `src/Controllers/` die Seiten, `src/GameApi.php` die Schnittstelle der Spiele
+- `views/` – HTML-Vorlagen
+- `games/<kürzel>/game.php` – Angaben zu jedem Spiel
+- `db/` – Tabellen; neue Dateien `002_….sql` laufen beim nächsten Aufruf von selbst
+- `bin/` – `import-game.php` (Spiel übernehmen), `cron.php`, `router.php` (Entwicklung)
+- `tests/` – Durchlauf aller Funktionen über HTTP
+
+## Spiele übernehmen
+
+Die Spiele bleiben eigene Repositories. Ins Portal kommt ihr fertiger Build:
+
+```bash
+(cd ../chroma-chute && npm run build) && php bin/import-game.php chroma-chute ../chroma-chute/dist
+```
+
+```bash
+(cd ../Starbugs && npm run build) && php bin/import-game.php starbugs ../Starbugs/dist
+```
+
+Die Dateien landen in `public/play/<kürzel>/`, Prüfregeln und Spieldaten in `games/<kürzel>/`. Beides steht nicht im Git, muss also vor dem Hochladen erzeugt werden.
+
+**Neues Spiel:** `games/<kürzel>/game.php` nach einem vorhandenen Vorbild anlegen, Titelbild als `public/assets/games/<kürzel>.webp` (1140 × 642) ablegen, importieren. Das Spiel braucht in `api/lib/validate.php` die vier Funktionen `<prefix>_clean_stats`, `_level_errors`, `_level_score` und `_clean_name` und in `api/gamedata.json` eine Liste `levels`, so wie Starbugs und Chroma Chute.
+
+## Veröffentlichen
+
+1. Beim Webhoster eine Datenbank anlegen und die Subdomain `games.dobital.com` mit HTTPS **auf den Ordner `public/`** zeigen lassen.
+2. Spiele importieren (siehe oben), dann alles außer `.git`, `tests` und `var/*` hochladen.
+3. `config/config.sample.php` als `config/config.php` kopieren und ausfüllen. Die Tabellen legt das Portal beim ersten Aufruf selbst an.
+4. Cronjob alle fünf Minuten einrichten: `php /pfad/bin/cron.php`. Kann der Webhoster nur Adressen aufrufen, in `config.php` einen `cron_key` setzen und `https://games.dobital.com/cron/<cron_key>` eintragen. Ohne Cronjob geht kein Newsletter raus.
+5. Damit E-Mails nicht im Spam landen: Für die Absender-Domain müssen SPF, DKIM und DMARC eingerichtet sein. Das geht in der DNS-Verwaltung des Webhosters.
+6. Mit einer Adresse aus `admin_emails` ein Konto anlegen und im Konto die Zwei-Faktor-Anmeldung einschalten. Danach erscheint oben „Verwaltung“.
+7. Prüfen, dass `https://games.dobital.com/.htaccess` gesperrt ist und `https://games.dobital.com/play/starbugs/api/scores.php` mit `{"ok":true,…}` antwortet.
+
+Die Serverregeln stehen in `public/.htaccess` (Apache). Auf nginx müssen sie nachgebaut werden.
+
+## Schnittstelle für Spiele
+
+Ein Spiel unter `/play/<kürzel>/` ruft relative Adressen auf. `start.php`, `level.php`, `submit.php` und `scores.php` verhalten sich wie die PHP-API, die Starbugs und Chroma Chute selbst mitbringen. Bei angemeldeten Spielern setzt das Portal immer den Spielnamen des Kontos ein, egal was das Spiel schickt.
+
+| Aufruf | Zweck |
+|---|---|
+| `GET api/me.php` | `member`, `name`, `saves`, `exclusive`: Ist jemand angemeldet (dann keine Namenseingabe zeigen), gibt es Speicherpunkte? |
+| `POST api/save.php` `{run, slot, state}` | Speicherpunkt nach einem geschafften Level anlegen, `slot` 1 bis 3 |
+| `POST api/start.php` `{save: slot}` | Ab einem Speicherpunkt weiterspielen; die Antwort enthält `level`, `score` und `state` |
+| `GET api/exclusive.php?id=…` | Leveldaten aus `games/<kürzel>/exclusive/<id>.json`, nur mit Konto |
+
+`state` enthält, was der Server nicht selbst weiß (Leben, Ausrüstung). Erlaubte Felder und Wertebereiche stehen als `save_state` in `game.php`, alles andere wird verworfen. Level und Punkte kommen aus dem geprüften Spielverlauf auf dem Server.
+
+Kann ein Spiel speichern und laden, in seiner `game.php` `'saves' => true` setzen. Erst dann erwähnt das Portal Speicherpunkte.
+
+## Regeln der Bestenlisten
+
+- **Alle Zeiten:** nur Spieler mit Konto, jeder mit seinem besten Ergebnis.
+- **Letzte 24 Stunden:** auch Gäste. Deren Einträge werden danach gelöscht. Nutzt ein Gast den Namen eines Spielers, steht dort „GAST“.
+- **Mit Speicherpunkten:** eigene Liste. Sonst hätte einen Vorteil, wer ein schweres Level beliebig oft neu lädt.
+
+## Sicherheit
+
+- Registrierung mit Double-Opt-in. Zum Freischalten gehört auch das Passwort, damit niemand mit einer fremden Adresse ein Konto vorbereiten kann. Unbestätigte Konten verschwinden nach 48 Stunden.
+- Passwörter mit Argon2id, Zwei-Faktor-Anmeldung (TOTP) mit Wiederherstellungscodes, für die Verwaltung Pflicht.
+- Sitzungen, Einmal-Links und Wiederherstellungscodes stehen nur als Hash in der Datenbank, 2FA-Schlüssel und wartende E-Mails verschlüsselt.
+- Keine Meldung verrät, ob es zu einer E-Mail-Adresse ein Konto gibt.
+- Versuche sind je Konto und je Netz begrenzt. IP-Adressen werden nur als Prüfsumme gespeichert.
+- Formulare mit CSRF-Schutz, strenge Content-Security-Policy ohne Inline-Skripte, keine Inhalte von fremden Servern.
+- Spiele laufen auf derselben Domain wie das Portal. Deshalb nur eigene Spiele aufnehmen: Ein fremdes Spiel könnte im Namen des angemeldeten Spielers handeln.
+
+## Entwicklung und Tests
+
+`config/config.php` anlegen mit `'base_url' => 'http://localhost:8090'` und `'transport' => 'log'` (E-Mails landen dann als Dateien in `var/mail/`), dann:
+
+```bash
+php -S localhost:8090 -t public bin/router.php
+```
+
+Die Tests brauchen PHP ab 8.4 und eine eigene Datenbank, deren Name auf `_test` endet. **Sie wird bei jedem Lauf geleert.** Zugang über `PORTAL_TEST_DSN`, `PORTAL_TEST_USER` und `PORTAL_TEST_PASS`, voreingestellt sind Datenbank `games_test` und Benutzer `games` mit Passwort `games` auf `127.0.0.1`.
+
+```bash
+php tests/run.php
+```
