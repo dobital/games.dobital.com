@@ -23,9 +23,8 @@
       <p id="password-hint" class="hint">Mindestens <?= Password::MIN ?> Zeichen.</p>
     </div>
     <div class="trap" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>
-    <label class="check"><input type="checkbox" name="age" value="1" required <?= !empty($old['age']) ? 'checked' : '' ?>> <span>Ich bin mindestens 16 Jahre alt.</span></label>
-    <?php if (isset($errors['age'])): ?><p class="error"><?= e($errors['age']) ?></p><?php endif ?>
-    <label class="check"><input type="checkbox" name="newsletter" value="1" <?= !empty($old['newsletter']) ? 'checked' : '' ?>> <span><?= e(Newsletter::WORDING) ?> <em>Freiwillig.</em></span></label>
+    <label class="check"><input type="checkbox" name="newsletter" value="1" <?= !empty($old['newsletter']) ? 'checked' : '' ?>> <span><?= e(Newsletter::WORDING) ?></span></label>
+    <p class="hint">Du bist unter 16? Dann leg das Konto nur an, wenn deine Eltern einverstanden sind.</p>
     <p><button class="btn">Konto anlegen</button></p>
     <p class="hint">Was wir speichern und warum, steht in der <a href="/datenschutz">Datenschutzerklärung</a>.</p>
   </form>

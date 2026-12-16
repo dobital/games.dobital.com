@@ -6,8 +6,9 @@ namespace Portal;
 // Newsletter: Anmeldung mit Nachweis, Versand in Portionen über die Warteschlange, Abmelden mit einem Klick.
 final class Newsletter
 {
-    // Wortlaut der Einwilligung; er wird mit jeder Anmeldung gespeichert
-    public const WORDING = 'Ja, schickt mir den Newsletter mit neuen Spielen, Leveln und Aktionen (höchstens zweimal im Monat). Abmelden geht jederzeit über den Link in jeder Ausgabe.';
+    // Wortlaut der Einwilligung; er wird mit jeder Anmeldung gespeichert.
+    // 16 Jahre: Erst ab dann ist die Einwilligung ohne Eltern wirksam (Art. 8 DSGVO).
+    public const WORDING = 'Ich möchte per Mail Neuigkeiten zu Spielen, Leveln und Aktionen bekommen. Ich bin mindestens 16 Jahre alt.';
 
     // Nur für Konten mit bestätigter Adresse. Das ist der zweite Schritt des Double-Opt-in.
     public static function subscribe(int $userId, string $source): void

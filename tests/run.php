@@ -86,7 +86,7 @@ function member(string $name, string $email, bool $newsletter = false): Client
     global $base;
     Db::run('DELETE FROM rate_hits');
     $c = new Client($base);
-    $c->submit('/registrieren', '/registrieren', ['name' => $name, 'email' => $email, 'password' => PW, 'age' => '1', 'newsletter' => $newsletter ? '1' : '']);
+    $c->submit('/registrieren', '/registrieren', ['name' => $name, 'email' => $email, 'password' => PW, 'newsletter' => $newsletter ? '1' : '']);
     $link = linkIn(mails()[0]);
     $c->submit($link, '/bestaetigen', ['token' => substr($link, -64), 'password' => PW, 'newsletter' => $newsletter ? '1' : '']);
     return $c;
@@ -122,12 +122,12 @@ ok('Umlaute zählen als ein Zeichen', Password::problem('äöüäöüäöü') !=
 
 group('Registrierung mit Double-Opt-in');
 $c = new Client($base);
-$reg = ['name' => 'nova', 'email' => 'Nova@Example.com', 'password' => PW, 'age' => '1', 'newsletter' => '1'];
+$reg = ['name' => 'nova', 'email' => 'Nova@Example.com', 'password' => PW, 'newsletter' => '1'];
 $c->submit('/registrieren', '/registrieren', ['name' => 'x', 'email' => 'quatsch', 'password' => 'kurz'] + $reg);
 ok('Fehler werden angezeigt', $c->status === 422 && substr_count($c->body, 'class="error"') === 3);
 ok('Passwort nicht im HTML wiederholt', !str_contains($c->body, 'value="kurz"'));
-$c->submit('/registrieren', '/registrieren', ['age' => ''] + $reg);
-ok('Mindestalter nötig', $c->status === 422);
+$c->get('/registrieren');
+ok('Konto ohne Altersgrenze, mit Hinweis auf die Eltern', !str_contains($c->body, 'name="age"') && str_contains($c->body, 'wenn deine Eltern einverstanden sind'));
 $c->submit('/registrieren', '/registrieren', ['website' => 'http://spam'] + $reg);
 ok('Bot-Falle legt nichts an', $c->status === 200 && mails() === [] && !Db::value('SELECT COUNT(*) FROM users'));
 $c->submit('/registrieren', '/registrieren', $reg);
@@ -147,6 +147,7 @@ ok('falsches Passwort schaltet nicht frei', $c->status === 422 && Db::value('SEL
 $c->submit($link, '/bestaetigen', ['token' => $token, 'password' => PW, 'newsletter' => '1']);
 ok('freigeschaltet und angemeldet', $c->status === 303 && $c->get('/konto')->status === 200 && str_contains($c->body, 'NOVA'));
 ok('Einwilligung mit Wortlaut belegt', Db::value("SELECT wording FROM consents WHERE type = 'newsletter' AND granted = 1") === Newsletter::WORDING);
+ok('Einwilligung nennt das Mindestalter', str_contains(Newsletter::WORDING, 'mindestens 16 Jahre'));
 ok('Link gilt nur einmal', (new Client($base))->get($link)->status === 410);
 ok('Sitzung nur als Hash gespeichert', Db::value('SELECT id_hash FROM sessions') === hash('sha256', $c->cookies['sid']));
 $nova = $c;
@@ -171,7 +172,7 @@ ok('verwechselbarer Name abgelehnt', $c->status === 422 && str_contains($c->body
 
 group('Fremde Adresse vorab registrieren');
 $attacker = new Client($base);
-$attacker->submit('/registrieren', '/registrieren', ['name' => 'ANGREIFER', 'email' => 'opfer@example.com', 'password' => 'passwort des angreifers', 'age' => '1']);
+$attacker->submit('/registrieren', '/registrieren', ['name' => 'ANGREIFER', 'email' => 'opfer@example.com', 'password' => 'passwort des angreifers']);
 $trap = mails()[0];
 $victim = new Client($base);
 $victim->submit(linkIn($trap), '/bestaetigen', ['token' => tokenIn($trap), 'password' => 'passwort des opfers']);

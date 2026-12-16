@@ -11,7 +11,7 @@
       <input id="password" name="password" type="password" autocomplete="current-password" required autofocus data-reveal <?= $error ? 'aria-invalid="true" aria-describedby="fehler"' : '' ?>>
       <?php if ($error): ?><p id="fehler" class="error"><?= e($error) ?></p><?php endif ?>
     </div>
-    <label class="check"><input type="checkbox" name="newsletter" value="1" <?= $user['newsletter'] ? 'checked' : '' ?>> <span><?= e(Newsletter::WORDING) ?> <em>Freiwillig.</em></span></label>
+    <label class="check"><input type="checkbox" name="newsletter" value="1" <?= $user['newsletter'] ? 'checked' : '' ?>> <span><?= e(Newsletter::WORDING) ?></span></label>
     <p><button class="btn">Konto freischalten</button></p>
   </form>
 </section>

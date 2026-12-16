@@ -8,11 +8,11 @@
   <p>Die Spiele merken sich Ergebnisse, Sprache und Ton zusätzlich im Speicher deines Browsers. Diese Daten werden nicht an uns übertragen.</p>
 
   <h2>Konto</h2>
-  <p>Für ein Konto speichern wir Spielname, E-Mail-Adresse, Passwort (nur als Hash, nicht lesbar), Zeitpunkt von Registrierung, Bestätigung und letzter Anmeldung sowie deine Highscores und Speicherpunkte. Spielname und Highscores sind öffentlich. Rechtsgrundlage ist der Nutzungsvertrag (Art. 6 Abs. 1 lit. b DSGVO).</p>
+  <p>Für ein Konto speichern wir Spielname, E-Mail-Adresse, Passwort (nur als Hash, nicht lesbar), Zeitpunkt von Registrierung, Bestätigung und letzter Anmeldung sowie deine Highscores und Speicherpunkte. Spielname und Highscores sind öffentlich. Rechtsgrundlage ist der Nutzungsvertrag (Art. 6 Abs. 1 lit. b DSGVO). Wer unter 16 ist, braucht für ein Konto das Einverständnis der Eltern.</p>
   <p>Bestätigst du deine E-Mail-Adresse nicht innerhalb von <?= Users::CONFIRM_HOURS ?> Stunden, löschen wir die Angaben. Dein Konto kannst du jederzeit selbst löschen. Dann entfernen wir alle zugehörigen Daten sofort. Vom Spielnamen bleibt 90 Tage lang eine verschlüsselte Prüfsumme, damit ihn niemand übernimmt.</p>
 
   <h2>Newsletter</h2>
-  <p>Den Newsletter bekommst du nur, wenn du ihn bestellst und deine E-Mail-Adresse bestätigt ist (Art. 6 Abs. 1 lit. a DSGVO). Als Nachweis speichern wir Zeitpunkt, Wortlaut der Einwilligung und eine Prüfsumme deiner IP-Adresse. Abbestellen kannst du ihn jederzeit über den Link in jeder Ausgabe oder in deinem Konto. Wir messen nicht, ob du Ausgaben öffnest oder Links anklickst.</p>
+  <p>Den Newsletter bekommst du nur, wenn du ihn bestellst und deine E-Mail-Adresse bestätigt ist (Art. 6 Abs. 1 lit. a DSGVO). Bestellen kannst du ihn ab 16 Jahren. Als Nachweis speichern wir Zeitpunkt, Wortlaut der Einwilligung und eine Prüfsumme deiner IP-Adresse. Abbestellen kannst du ihn jederzeit über den Link in jeder Ausgabe oder in deinem Konto. Wir messen nicht, ob du Ausgaben öffnest oder Links anklickst.</p>
 
   <h2>Cookies</h2>
   <p>Wir setzen nur technisch notwendige Cookies: <code>sid</code> hält dich angemeldet, <code>csrf</code> schützt Formulare vor Missbrauch, <code>mfa</code> gilt kurz während der Zwei-Faktor-Anmeldung. Es gibt keine Werbung, keine Analyse-Dienste und keine Inhalte von fremden Servern.</p>

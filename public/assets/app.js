@@ -5,20 +5,23 @@ for (const el of document.querySelectorAll('[data-confirm]')) {
   });
 }
 
-// Passwort anzeigen
+// Passwort anzeigen: Auge, bei sichtbarem Passwort durchgestrichen
+const eye = (slash) => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>${slash ? '<path d="M4 3l16 18"/>' : ''}</svg>`;
 for (const input of document.querySelectorAll('[data-reveal]')) {
   const wrap = document.createElement('div');
   wrap.className = 'reveal';
   input.before(wrap);
   const button = document.createElement('button');
   button.type = 'button';
-  button.textContent = 'Anzeigen';
   button.setAttribute('aria-controls', input.id);
-  button.addEventListener('click', () => {
-    const show = input.type === 'password';
+  const reveal = (show) => {
     input.type = show ? 'text' : 'password';
-    button.textContent = show ? 'Verbergen' : 'Anzeigen';
-  });
+    button.innerHTML = eye(show);
+    button.title = show ? 'Passwort verbergen' : 'Passwort anzeigen';
+    button.setAttribute('aria-label', button.title);
+  };
+  reveal(false);
+  button.addEventListener('click', () => reveal(input.type === 'password'));
   const focused = document.activeElement === input;
   wrap.append(input, button);
   if (focused) input.focus();

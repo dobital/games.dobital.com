@@ -35,9 +35,8 @@ final class Auth
             'name' => PlayerName::problem($name),
             'email' => $email === null ? 'Bitte gib eine gültige E-Mail-Adresse ein.' : null,
             'password' => Password::problem($password, [$name, (string) $email]),
-            'age' => Http::post('age') === '1' ? null : 'Für ein eigenes Konto musst du mindestens 16 Jahre alt sein. Spielen kannst du auch ohne.',
         ]);
-        $old = ['name' => $name, 'email' => Http::post('email'), 'newsletter' => $newsletter, 'age' => Http::post('age') === '1'];
+        $old = ['name' => $name, 'email' => Http::post('email'), 'newsletter' => $newsletter];
         if ($errors) {
             return self::registerForm($errors, $old);
         }

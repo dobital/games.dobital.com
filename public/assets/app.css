@@ -517,6 +517,9 @@ input[aria-invalid='true'] {
   font-size: 0.95rem;
   color: var(--soft);
 }
+.hint + p {
+  margin-top: 16px;
+}
 .error {
   margin: 6px 0 0;
   color: var(--red);
@@ -570,18 +573,24 @@ input[aria-invalid='true'] {
   position: relative;
 }
 .reveal input {
-  padding-right: 6.4em !important;
+  padding-right: 56px !important;
+}
+/* Edge blendet sonst ein zweites Auge ein */
+.reveal input::-ms-reveal {
+  display: none;
 }
 .reveal button {
   position: absolute;
-  right: 6px;
+  right: 2px;
   top: 4px;
   bottom: 0;
+  width: 48px;
+  display: grid;
+  place-items: center;
   border: 0;
   background: none;
-  padding: 0 8px;
+  padding: 0;
   color: var(--blue);
-  font: 600 0.95rem 'Exo 2', sans-serif;
   cursor: pointer;
 }
 .secret,
