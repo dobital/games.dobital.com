@@ -129,6 +129,7 @@ ok('Fehler werden angezeigt', $c->status === 422 && substr_count($c->body, 'clas
 ok('Passwort nicht im HTML wiederholt', !str_contains($c->body, 'value="kurz"'));
 $c->get('/registrieren');
 ok('Konto ohne Altersgrenze, mit Hinweis auf die Eltern', !str_contains($c->body, 'name="age"') && str_contains($c->body, 'wenn deine Eltern einverstanden sind'));
+ok('Elternhinweis oben, getrennt vom Newsletter', strpos($c->body, 'wenn deine Eltern einverstanden sind') < strpos($c->body, '<form method="post" action="/registrieren"'));
 $c->submit('/registrieren', '/registrieren', ['website' => 'http://spam'] + $reg);
 ok('Bot-Falle legt nichts an', $c->status === 200 && mails() === [] && !Db::value('SELECT COUNT(*) FROM users'));
 $c->submit('/registrieren', '/registrieren', $reg);

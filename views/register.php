@@ -2,6 +2,7 @@
 <section class="sheet">
   <h1><?= e(t('Konto anlegen')) ?></h1>
   <?php if (!empty($invite)): ?><p class="notice"><?= e(t('Du bist eingeladen! Such dir einen Spielnamen und ein Passwort aus, dann kann es losgehen.')) ?></p><?php endif ?>
+  <p class="hint intro"><?= e(t('Du bist unter 16? Dann leg das Konto nur an, wenn deine Eltern einverstanden sind.')) ?></p>
   <form method="post" action="/registrieren" novalidate>
     <?= Csrf::field() ?>
     <?php if (!empty($invite)): ?><input type="hidden" name="einladung" value="<?= e($token) ?>"><?php endif ?>
@@ -31,7 +32,6 @@
     </div>
     <div class="trap" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>
     <label class="check"><input type="checkbox" name="newsletter" value="1" <?= !empty($old['newsletter']) ? 'checked' : '' ?>> <span><?= e(Newsletter::wording()) ?></span></label>
-    <p class="hint"><?= e(t('Du bist unter 16? Dann leg das Konto nur an, wenn deine Eltern einverstanden sind.')) ?></p>
     <p><button class="btn"><?= e(t('Konto anlegen')) ?></button></p>
     <p class="hint"><?= t('Was wir speichern und warum, steht in der {link}Datenschutzerklärung{/link}.', ['link' => '<a href="/datenschutz">', '/link' => '</a>']) ?></p>
   </form>

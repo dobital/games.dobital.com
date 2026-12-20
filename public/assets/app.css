@@ -634,6 +634,10 @@ input[aria-invalid='true'] {
 .hint + p {
   margin-top: 16px;
 }
+/* Hinweis unter der Überschrift, vor dem ersten Feld */
+.hint.intro {
+  margin: 0 0 24px;
+}
 .error {
   margin: 6px 0 0;
   color: var(--red);
