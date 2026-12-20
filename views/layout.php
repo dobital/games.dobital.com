@@ -39,7 +39,7 @@ $asset = fn (string $file): string => "/assets/$file?v=" . filemtime(PORTAL_ROOT
         <form method="post" action="/abmelden"><?= Csrf::field() ?><button class="icon" title="<?= e(t('Abmelden')) ?>" aria-label="<?= e(t('Abmelden')) ?>"><?= Icons::svg('logout') ?></button></form>
       <?php else: ?>
         <a class="icon" href="/anmelden" title="<?= e(t('Anmelden')) ?>" aria-label="<?= e(t('Anmelden')) ?>"><?= Icons::svg('login') ?></a>
-        <a class="btn small" href="/registrieren"><?= e(t('Konto anlegen')) ?></a>
+        <?php if (Portal\Invites::open()): ?><a class="btn small" href="/registrieren"><?= e(t('Konto anlegen')) ?></a><?php endif ?>
       <?php endif ?>
     </nav>
   </div>

@@ -592,6 +592,7 @@ label {
   font-weight: 650;
 }
 input:not([type='checkbox'], [type='hidden']),
+select,
 textarea {
   display: block;
   width: 100%;
@@ -609,10 +610,15 @@ input.arcade {
   text-transform: uppercase;
 }
 input:focus-visible,
+select:focus-visible,
 textarea:focus-visible {
   outline: 3px solid var(--ring);
   outline-offset: 0;
   border-color: var(--blue);
+}
+input[readonly] {
+  border-style: dashed;
+  color: var(--soft);
 }
 input[aria-invalid='true'] {
   border-color: var(--red);
@@ -892,6 +898,30 @@ td form {
   gap: 12px 18px;
   align-items: center;
   max-width: none;
+}
+/* Einladungen */
+.invite {
+  max-width: 560px;
+}
+.invite textarea {
+  resize: vertical;
+}
+.switch p .state {
+  margin: 0 8px 0 0;
+}
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+  white-space: nowrap;
+}
+.soft {
+  color: var(--soft);
+  font-weight: 400;
+}
+td .soft {
+  font-size: 0.9rem;
 }
 .send {
   border: 2px solid var(--line);

@@ -1,4 +1,4 @@
-<?php use Portal\{Config, Users}; ?>
+<?php use Portal\{Config, Invites, Users}; ?>
 <article class="sheet text">
   <h1>Privacy</h1>
   <p>This page applies to games.dobital.com. The controller is Armin Dobratz, Dobital. Address and contact details are in the <a href="<?= e(Config::get('imprint_url')) ?>">legal notice</a>. The German version of this page is the binding one.</p>
@@ -10,6 +10,9 @@
   <h2>Account</h2>
   <p>For an account we store your player name, email address, password (only as a hash, not readable), the time of registration, confirmation and last login, the language for emails, and your high scores and save points. Player name and high scores are public. The legal basis is the user agreement (Art. 6(1)(b) GDPR). If you are under 16, you need your parents’ consent for an account.</p>
   <p>If you don’t confirm your email address within <?= Users::CONFIRM_HOURS ?> hours, we delete the details. You can delete your account yourself at any time. We then remove all associated data immediately. An encrypted checksum of the player name remains for 90 days so that nobody else can take it.</p>
+
+  <h2>Invitations</h2>
+  <p>If our admins invite you by email, we store your address, the language of the invitation and any personal note in order to send you the invitation (Art. 6(1)(f) GDPR). If you don’t accept it, we delete these details after <?= Invites::KEEP_DAYS ?> days. If you accept it, we only keep a note that your account goes back to an invitation.</p>
 
   <h2>Newsletter</h2>
   <p>You only receive the newsletter if you order it and your email address is confirmed (Art. 6(1)(a) GDPR). You can order it from the age of 16. As proof we store the time, the wording of the consent and a checksum of your IP address. You can unsubscribe at any time via the link in every issue or in your account. We don’t track whether you open issues or click links.</p>

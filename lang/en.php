@@ -232,4 +232,17 @@ return [
     'Öffne deine Authenticator-App und gib den sechsstelligen Code ein. Ein Wiederherstellungscode geht auch.' => 'Open your authenticator app and enter the six-digit code. A recovery code works too.',
     '„{name}“ ist nicht verfügbar oder einem vorhandenen Namen zu ähnlich.' => '“{name}” is not available or too similar to an existing name.',
     '„{name}“ wurde gerade eben vergeben. Bitte wähle einen anderen Spielnamen.' => '“{name}” was just taken. Please choose another player name.',
+    // Einladungen
+    'Einladung zu Dobital Games' => 'Invitation to Dobital Games',
+    'du bist zu Dobital Games eingeladen: selbst gebaute Spiele, direkt im Browser.' => 'You’re invited to Dobital Games: home-made games, right in your browser.',
+    'Einladung annehmen' => 'Accept invitation',
+    'Mit dem Link legst du dein Konto an, eine weitere Bestätigung brauchst du nicht. Er gilt {days} Tage.' => 'Use the link to create your account, no further confirmation needed. It is valid for {days} days.',
+    'Kein Interesse? Dann brauchst du nichts zu tun. Deine Adresse löschen wir nach {keep} Tagen.' => 'Not interested? Then you don’t need to do anything. We’ll delete your address after {keep} days.',
+    'Einladung nicht mehr gültig' => 'Invitation no longer valid',
+    'Die Einladung ist abgelaufen oder wurde schon angenommen. Hast du dein Konto schon angelegt, melde dich einfach an.' => 'The invitation has expired or has already been accepted. If you’ve already created your account, just log in.',
+    'Nur mit Einladung' => 'Invitation only',
+    'Neue Konten gibt es gerade nur mit Einladung. Spielen kannst du trotzdem, auch ohne Konto.' => 'New accounts are currently by invitation only. You can still play without an account.',
+    'Neue Konten gibt es gerade nur mit Einladung.' => 'New accounts are currently by invitation only.',
+    'Du bist eingeladen! Such dir einen Spielnamen und ein Passwort aus, dann kann es losgehen.' => 'You’re invited! Pick a player name and a password, and you’re ready to go.',
+    'An diese Adresse kam deine Einladung. Ändern kannst du sie später im Konto.' => 'Your invitation was sent to this address. You can change it later in your account.',
 ];

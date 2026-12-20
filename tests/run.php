@@ -417,6 +417,78 @@ ok('Konto und alle Daten weg', $nova->status === 200 && !Db::value("SELECT COUNT
 ok('Name bleibt vorerst gesperrt', PlayerName::isTaken('NOVA'));
 ok('Abschied per E-Mail', (mails()[0]['subject'] ?? '') === 'Dein Konto wurde gelöscht');
 
+group('Einladungen');
+$invite = function (string $email, string $lang = 'de', string $message = '') use ($chef): string {
+    $chef->submit('/admin/einladungen', '/admin/einladungen', ['action' => 'einladen', 'email' => $email, 'lang' => $lang, 'message' => $message]);
+    return linkIn(mails()[0] ?? ['text' => '']);
+};
+ok('nur für die Verwaltung', (new Client($base))->get('/admin/einladungen')->status !== 200 && $chef->get('/admin/einladungen')->status === 200);
+$chef->submit('/admin/einladungen', '/admin/einladungen', ['action' => 'einladen', 'email' => 'keine-adresse', 'lang' => 'de']);
+ok('ungültige Adresse abgelehnt', $chef->status === 422 && !Db::value('SELECT COUNT(*) FROM invites'));
+$chef->submit('/admin/einladungen', '/admin/einladungen', ['action' => 'einladen', 'email' => 'leser1@example.com', 'lang' => 'de']);
+ok('keine Einladung an vorhandene Konten', $chef->status === 422 && str_contains($chef->body, 'schon ein Konto') && mails() === []);
+$chef->submit('/admin/einladungen', '/admin/einladungen', ['action' => 'einladen', 'email' => ' Gast@Example.com ', 'lang' => 'fr', 'message' => "Salut Max,\nvoici ton accès <b>test</b>."]);
+$mail = mails()[0] ?? ['to' => '', 'subject' => '', 'text' => ''];
+ok('Einladung in der gewählten Sprache', $chef->location() === '/admin/einladungen?m=eingeladen' && $mail['to'] === 'gast@example.com' && $mail['subject'] === 'Invitation à Dobital Games', $mail['subject']);
+ok('mit persönlicher Zeile', str_contains($mail['text'], 'Salut Max, voici ton accès <b>test</b>.'));
+ok('Protokoll ohne volle Adresse', Db::value("SELECT target FROM audit_log WHERE action = 'Einladung verschickt'") === 'g…@example.com');
+$first = linkIn($mail);
+$link = $invite('gast@example.com', 'en');
+ok('neue Einladung ersetzt die alte', str_starts_with($link, '/registrieren?einladung=') && $link !== $first && (int) Db::value('SELECT COUNT(*) FROM invites') === 1);
+$g = new Client($base);
+ok('alter Link gilt nicht mehr', $g->get($first)->status === 410);
+$g->get($link);
+ok('Formular mit fester Adresse in der Sprache der Einladung', $g->status === 200 && str_contains($g->body, 'value="gast@example.com"') && str_contains($g->body, 'readonly') && str_contains($g->body, '<html lang="en"'));
+$token = substr($link, -64);
+$g->submit($link, '/registrieren', ['einladung' => $token, 'name' => 'Maxi', 'password' => 'kurz']);
+ok('Regeln gelten auch mit Einladung', $g->status === 422 && str_contains($g->body, 'readonly'));
+$g->submit($link, '/registrieren', ['einladung' => $token, 'name' => 'Maxi', 'password' => PW, 'newsletter' => '1', 'email' => 'fremd@example.com']);
+$u = Users::byEmail('gast@example.com');
+ok('Konto sofort freigeschaltet und angemeldet', $g->location() === '/konto?m=willkommen' && $u && $u['status'] === 'active' && $u['verified_at'] !== null && $g->get('/konto')->status === 200, $g->location());
+ok('Adresse aus der Einladung, nicht aus dem Formular', !Users::byEmail('fremd@example.com') && $u && $u['lang'] === 'en');
+ok('keine Bestätigungsmail nötig', mails() === []);
+ok('Newsletter mit Nachweis', $u && (int) $u['newsletter'] === 1
+    && Db::value("SELECT source FROM consents WHERE user_id = ? AND type = 'newsletter'", [$u['id']]) === 'Registrierung über Einladungslink');
+$row = Db::one('SELECT * FROM invites');
+ok('Einladung verbraucht, Adresse und Nachricht geleert', $u && $row['user_id'] == $u['id'] && $row['email'] === null && $row['message'] === '' && $row['accepted_at'] !== null);
+ok('Link nur einmal', (new Client($base))->get($link)->status === 410);
+ok('Verwaltung zeigt den Spieler', str_contains($chef->get('/admin/einladungen')->body, 'MAXI') && str_contains($chef->body, 'angenommen'));
+
+$link = $invite('tester@example.com');
+$id = Db::value("SELECT id FROM invites WHERE email = 'tester@example.com'");
+$chef->submit('/admin/einladungen', "/admin/einladungen/$id", ['action' => 'erneut']);
+$again = linkIn(mails()[0] ?? ['text' => '']);
+ok('erneut schicken: neuer Link, alter ungültig', $again !== '' && $again !== $link && (new Client($base))->get($link)->status === 410);
+$id = Db::value("SELECT id FROM invites WHERE email = 'tester@example.com'");
+$chef->submit('/admin/einladungen', "/admin/einladungen/$id", ['action' => 'zurueckziehen']);
+ok('zurückgezogen', !Db::value("SELECT COUNT(*) FROM invites WHERE email = 'tester@example.com'") && (new Client($base))->get($again)->status === 410);
+$link = $invite('alt@example.com');
+Db::run("UPDATE invites SET expires_at = ? WHERE email = 'alt@example.com'", [Db::time(-60)]);
+ok('abgelaufen', (new Client($base))->get($link)->status === 410 && str_contains($chef->get('/admin/einladungen')->body, 'abgelaufen'));
+
+(new Client($base))->submit('/registrieren', '/registrieren', ['name' => 'Halb', 'email' => 'halb@example.com', 'password' => PW]);
+mails();
+$link = $invite('halb@example.com');
+$h = new Client($base);
+$h->submit($link, '/registrieren', ['einladung' => substr($link, -64), 'name' => 'Ganz', 'password' => PW]);
+$u = Users::byEmail('halb@example.com');
+ok('ersetzt ein unbestätigtes Konto', $u && $u['name'] === 'GANZ' && $u['status'] === 'active');
+
+$chef->submit('/admin/einladungen', '/admin/einladungen', ['action' => 'schliessen']);
+$c = new Client($base);
+ok('geschlossen: keine Links zur Registrierung', !str_contains($c->get('/')->body, 'href="/registrieren"') && !str_contains($c->get('/anmelden')->body, 'href="/registrieren"')
+    && !str_contains($c->get('/spiele/testspiel')->body, 'href="/registrieren"'));
+ok('geschlossen: Hinweis statt Formular', $c->get('/registrieren')->status === 403 && str_contains($c->body, 'nur mit Einladung'));
+$c->submit('/anmelden', '/registrieren', ['name' => 'Heimlich', 'email' => 'heimlich@example.com', 'password' => PW]);
+ok('geschlossen: auch direkt kein Konto', $c->status === 403 && !Users::byEmail('heimlich@example.com') && mails() === []);
+$link = $invite('beta@example.com');
+$b = new Client($base);
+$b->submit($link, '/registrieren', ['einladung' => substr($link, -64), 'name' => 'Beta', 'password' => PW]);
+ok('geschlossen: mit Einladung geht es', $b->location() === '/konto?m=willkommen');
+$chef->submit('/admin/einladungen', '/admin/einladungen', ['action' => 'oeffnen']);
+ok('wieder offen', $c->get('/registrieren')->status === 200 && str_contains($c->get('/')->body, 'href="/registrieren"'));
+ok('Umschalten im Protokoll', (int) Db::value("SELECT COUNT(*) FROM audit_log WHERE action LIKE 'Registrierung%'") === 2);
+
 group('Sprachen');
 ok('Browsersprache wird erkannt', Lang::negotiate('fr-CH, fr;q=0.9, en;q=0.8') === 'fr' && Lang::negotiate('es, en-GB;q=0.7') === 'en'
     && Lang::negotiate('en;q=0.2, de;q=0.9') === 'de' && Lang::negotiate('') === 'de' && Lang::negotiate('es') === 'de');
@@ -495,9 +567,11 @@ foreach (['en' => 'Englisch', 'fr' => 'Französisch'] as $lang => $label) {
 group('Aufräumen');
 Db::run("UPDATE users SET created_at = ? WHERE status = 'pending'", [Db::time(-49 * 3600)]);
 Db::run('UPDATE scores SET created_at = ? WHERE user_id IS NULL', [Db::time(-25 * 3600)]);
+Db::run('UPDATE invites SET created_at = ? WHERE accepted_at IS NULL', [Db::time(-31 * 86400)]);
 Cleanup::run();
 ok('unbestätigte Konten gelöscht', !Db::value("SELECT COUNT(*) FROM users WHERE status = 'pending'"));
 ok('Gast-Ergebnisse nach einem Tag gelöscht', !Db::value('SELECT COUNT(*) FROM scores WHERE user_id IS NULL'));
+ok('ungenutzte Einladungen gelöscht, angenommene bleiben', !Db::value('SELECT COUNT(*) FROM invites WHERE accepted_at IS NULL') && (int) Db::value('SELECT COUNT(*) FROM invites') === 3);
 
 group('Textauszeichnung');
 ok('keine gefährlichen Links', !str_contains(Markup::html('[x](javascript:alert(1))'), '<a'));

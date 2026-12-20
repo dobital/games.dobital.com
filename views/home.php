@@ -36,7 +36,8 @@ $hello = t('Hallo, {name}');
   <div>
     <h2><?= e(t('Spielen geht ohne Konto. Mit Konto bleibt dein Name stehen.')) ?></h2>
     <p><?= e(t('Als Gast siehst du dein Ergebnis einen Tag lang in der Bestenliste. Mit Konto zählt es dauerhaft.')) ?></p>
-    <p><a class="btn" href="/registrieren"><?= e(t('Konto anlegen')) ?></a></p>
+    <?php if (Portal\Invites::open()): ?><p><a class="btn" href="/registrieren"><?= e(t('Konto anlegen')) ?></a></p>
+    <?php else: ?><p class="hint"><?= e(t('Neue Konten gibt es gerade nur mit Einladung.')) ?></p><?php endif ?>
   </div>
   <ul class="perks">
     <li><strong><?= e(t('Dein fester Spielname')) ?></strong> <?= e(t('Niemand sonst kann ihn verwenden.')) ?></li>

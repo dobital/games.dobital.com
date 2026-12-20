@@ -42,6 +42,12 @@ Das Portal spricht Deutsch, Englisch und Französisch. Die Verwaltung bleibt deu
 - Spieltexte (Untertitel, Beschreibung, Fakten) stehen je Sprache in `games/<kürzel>/game.php`. Mit `lang_key` nennt die Datei den localStorage-Schlüssel, unter dem das Spiel seine Sprache speichert. Beim Sprachwechsel im Portal wird er mitgesetzt, damit das Spiel in derselben Sprache startet.
 - Das helle oder dunkle Design merkt sich der Browser (localStorage `theme`). Ohne Wahl gilt die Einstellung des Systems.
 
+## Einladungen
+
+Unter Verwaltung → Einladungen gehen Einladungen per E-Mail raus, in der gewählten Sprache und auf Wunsch mit einer persönlichen Zeile. Der Link gilt 14 Tage. Wer ihn öffnet, legt Spielname und Passwort fest und ist sofort freigeschaltet: Der Link kam an die Adresse, eine zweite Bestätigung wäre doppelt. Ungenutzte Einladungen verschwinden nach 30 Tagen, angenommene lassen nur den Vermerk am Konto zurück.
+
+Auf derselben Seite lässt sich die Registrierung auf „nur mit Einladung“ umstellen, etwa für einen geschlossenen Test. Dann verschwinden die Knöpfe „Konto anlegen“, `/registrieren` erklärt ohne Einladung, dass es gerade nur mit Einladung geht, und Spielen ohne Konto und Anmelden bleiben, wie sie sind.
+
 ## Veröffentlichen
 
 1. Beim Webhoster eine Datenbank anlegen und die Subdomain `games.dobital.com` mit HTTPS **auf den Ordner `public/`** zeigen lassen.

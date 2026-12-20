@@ -232,4 +232,17 @@ return [
     'Öffne deine Authenticator-App und gib den sechsstelligen Code ein. Ein Wiederherstellungscode geht auch.' => 'Ouvre ton application d’authentification et saisis le code à six chiffres. Un code de récupération fonctionne aussi.',
     '„{name}“ ist nicht verfügbar oder einem vorhandenen Namen zu ähnlich.' => '« {name} » n’est pas disponible ou ressemble trop à un nom existant.',
     '„{name}“ wurde gerade eben vergeben. Bitte wähle einen anderen Spielnamen.' => '« {name} » vient d’être pris. Choisis un autre nom de joueur.',
+    // Einladungen
+    'Einladung zu Dobital Games' => 'Invitation à Dobital Games',
+    'du bist zu Dobital Games eingeladen: selbst gebaute Spiele, direkt im Browser.' => 'Tu es invité sur Dobital Games : des jeux faits maison, directement dans ton navigateur.',
+    'Einladung annehmen' => 'Accepter l’invitation',
+    'Mit dem Link legst du dein Konto an, eine weitere Bestätigung brauchst du nicht. Er gilt {days} Tage.' => 'Avec ce lien, tu crées ton compte, sans autre confirmation. Il est valable {days} jours.',
+    'Kein Interesse? Dann brauchst du nichts zu tun. Deine Adresse löschen wir nach {keep} Tagen.' => 'Pas intéressé ? Alors tu n’as rien à faire. Nous supprimerons ton adresse au bout de {keep} jours.',
+    'Einladung nicht mehr gültig' => 'Invitation expirée',
+    'Die Einladung ist abgelaufen oder wurde schon angenommen. Hast du dein Konto schon angelegt, melde dich einfach an.' => 'L’invitation a expiré ou a déjà été acceptée. Si tu as déjà créé ton compte, connecte-toi simplement.',
+    'Nur mit Einladung' => 'Sur invitation uniquement',
+    'Neue Konten gibt es gerade nur mit Einladung. Spielen kannst du trotzdem, auch ohne Konto.' => 'Pour l’instant, les nouveaux comptes sont uniquement sur invitation. Tu peux quand même jouer, sans compte.',
+    'Neue Konten gibt es gerade nur mit Einladung.' => 'Pour l’instant, les nouveaux comptes sont uniquement sur invitation.',
+    'Du bist eingeladen! Such dir einen Spielnamen und ein Passwort aus, dann kann es losgehen.' => 'Tu es invité ! Choisis un nom de joueur et un mot de passe, et c’est parti.',
+    'An diese Adresse kam deine Einladung. Ändern kannst du sie später im Konto.' => 'Ton invitation a été envoyée à cette adresse. Tu pourras la changer plus tard dans ton compte.',
 ];

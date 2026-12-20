@@ -11,6 +11,7 @@ final class Cleanup
         $now = microtime(true);
         Db::run("DELETE FROM users WHERE status = 'pending' AND created_at < ?", [Db::time(-Users::CONFIRM_HOURS * 3600)]);
         Db::run('DELETE FROM tokens WHERE expires_at < ?', [Db::time()]);
+        Db::run('DELETE FROM invites WHERE accepted_at IS NULL AND created_at < ?', [Db::time(-Invites::KEEP_DAYS * 86400)]);
         Db::run('DELETE FROM sessions WHERE expires_at < ?', [Db::time()]);
         Db::run('DELETE FROM name_holds WHERE until < ?', [Db::time()]);
         Db::run('DELETE FROM rate_hits WHERE hit_at < ?', [time() - 86400]);

@@ -41,5 +41,5 @@ $me = $user['name'] ?? null;
       <h3><?= e(t('Exklusive Level')) ?></h3>
       <ul><?php foreach ($game['exclusive'] as $title): ?><li><?= e(Games::label($title)) ?><?= $user ? '' : ' ' . e(t('(mit Konto)')) ?></li><?php endforeach ?></ul>
     <?php endif ?>
-    <?php if (!$user): ?><p><?= t('{link}Konto anlegen{/link}, damit dein Ergebnis stehen bleibt.', ['link' => '<a href="/registrieren">', '/link' => '</a>']) ?></p><?php endif ?>
+    <?php if (!$user && Portal\Invites::open()): ?><p><?= t('{link}Konto anlegen{/link}, damit dein Ergebnis stehen bleibt.', ['link' => '<a href="/registrieren">', '/link' => '</a>']) ?></p><?php endif ?>
 </section>

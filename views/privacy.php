@@ -1,4 +1,4 @@
-<?php use Portal\{Config, Users}; ?>
+<?php use Portal\{Config, Invites, Users}; ?>
 <article class="sheet text">
   <h1>Datenschutz</h1>
   <p>Diese Seite gilt für games.dobital.com. Verantwortlich ist Armin Dobratz, Dobital. Anschrift und Kontakt stehen im <a href="<?= e(Config::get('imprint_url')) ?>">Impressum</a>.</p>
@@ -10,6 +10,9 @@
   <h2>Konto</h2>
   <p>Für ein Konto speichern wir Spielname, E-Mail-Adresse, Passwort (nur als Hash, nicht lesbar), Zeitpunkt von Registrierung, Bestätigung und letzter Anmeldung, die Sprache für E-Mails sowie deine Highscores und Speicherpunkte. Spielname und Highscores sind öffentlich. Rechtsgrundlage ist der Nutzungsvertrag (Art. 6 Abs. 1 lit. b DSGVO). Wer unter 16 ist, braucht für ein Konto das Einverständnis der Eltern.</p>
   <p>Bestätigst du deine E-Mail-Adresse nicht innerhalb von <?= Users::CONFIRM_HOURS ?> Stunden, löschen wir die Angaben. Dein Konto kannst du jederzeit selbst löschen. Dann entfernen wir alle zugehörigen Daten sofort. Vom Spielnamen bleibt 90 Tage lang eine verschlüsselte Prüfsumme, damit ihn niemand übernimmt.</p>
+
+  <h2>Einladungen</h2>
+  <p>Lädt dich die Verwaltung per E-Mail ein, speichern wir deine Adresse, die Sprache der Einladung und eine eventuelle persönliche Zeile, um dir die Einladung zu schicken (Art. 6 Abs. 1 lit. f DSGVO). Nimmst du sie nicht an, löschen wir diese Angaben nach <?= Invites::KEEP_DAYS ?> Tagen. Nimmst du sie an, bleibt nur vermerkt, dass dein Konto auf eine Einladung zurückgeht.</p>
 
   <h2>Newsletter</h2>
   <p>Den Newsletter bekommst du nur, wenn du ihn bestellst und deine E-Mail-Adresse bestätigt ist (Art. 6 Abs. 1 lit. a DSGVO). Bestellen kannst du ihn ab 16 Jahren. Als Nachweis speichern wir Zeitpunkt, Wortlaut der Einwilligung und eine Prüfsumme deiner IP-Adresse. Abbestellen kannst du ihn jederzeit über den Link in jeder Ausgabe oder in deinem Konto. Wir messen nicht, ob du Ausgaben öffnest oder Links anklickst.</p>

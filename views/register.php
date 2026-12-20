@@ -1,8 +1,10 @@
 <?php use Portal\{Csrf, Newsletter, Password, PlayerName, View}; ?>
 <section class="sheet">
   <h1><?= e(t('Konto anlegen')) ?></h1>
+  <?php if (!empty($invite)): ?><p class="notice"><?= e(t('Du bist eingeladen! Such dir einen Spielnamen und ein Passwort aus, dann kann es losgehen.')) ?></p><?php endif ?>
   <form method="post" action="/registrieren" novalidate>
     <?= Csrf::field() ?>
+    <?php if (!empty($invite)): ?><input type="hidden" name="einladung" value="<?= e($token) ?>"><?php endif ?>
     <div class="field">
       <label for="name"><?= e(t('Spielname')) ?></label>
       <input id="name" name="name" class="arcade" value="<?= e($old['name'] ?? '') ?>" minlength="<?= PlayerName::MIN ?>" maxlength="<?= PlayerName::MAX ?>" autocomplete="nickname" autocapitalize="characters" spellcheck="false" required aria-describedby="name-hint name-state" data-name-check <?= isset($errors['name']) ? 'aria-invalid="true"' : '' ?>>
@@ -12,9 +14,14 @@
     </div>
     <div class="field">
       <label for="email"><?= e(t('E-Mail-Adresse')) ?></label>
+      <?php if (!empty($invite)): ?>
+      <input id="email" type="email" value="<?= e($invite['email']) ?>" autocomplete="email" readonly aria-describedby="email-hint">
+      <p id="email-hint" class="hint"><?= e(t('An diese Adresse kam deine Einladung. Ändern kannst du sie später im Konto.')) ?> <?= e(t('Andere Spieler sehen sie nicht.')) ?></p>
+      <?php else: ?>
       <input id="email" name="email" type="email" value="<?= e($old['email'] ?? '') ?>" maxlength="190" autocomplete="email" required <?= isset($errors['email']) ? 'aria-invalid="true" aria-describedby="email-error"' : '' ?>>
       <?php if (isset($errors['email'])): ?><p id="email-error" class="error"><?= e($errors['email']) ?></p><?php endif ?>
       <p class="hint"><?= e(t('Andere Spieler sehen sie nicht.')) ?></p>
+      <?php endif ?>
     </div>
     <div class="field">
       <label for="password"><?= e(t('Passwort')) ?></label>

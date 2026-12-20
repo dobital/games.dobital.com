@@ -1,4 +1,4 @@
-<?php use Portal\{Config, Users}; ?>
+<?php use Portal\{Config, Invites, Users}; ?>
 <article class="sheet text">
   <h1>Confidentialité</h1>
   <p>Cette page s’applique à games.dobital.com. Le responsable du traitement est Armin Dobratz, Dobital. L’adresse et les coordonnées figurent dans les <a href="<?= e(Config::get('imprint_url')) ?>">mentions légales</a>. Seule la version allemande de cette page fait foi.</p>
@@ -10,6 +10,9 @@
   <h2>Compte</h2>
   <p>Pour un compte, nous enregistrons ton nom de joueur, ton adresse e-mail, ton mot de passe (uniquement sous forme de hachage, illisible), la date de l’inscription, de la confirmation et de la dernière connexion, la langue des e-mails ainsi que tes meilleurs scores et points de sauvegarde. Le nom de joueur et les meilleurs scores sont publics. La base légale est le contrat d’utilisation (art. 6, par. 1, point b du RGPD). Si tu as moins de 16 ans, il te faut l’accord de tes parents pour créer un compte.</p>
   <p>Si tu ne confirmes pas ton adresse e-mail dans les <?= Users::CONFIRM_HOURS ?> heures, nous supprimons les données. Tu peux supprimer ton compte toi-même à tout moment. Nous effaçons alors immédiatement toutes les données associées. Une empreinte chiffrée du nom de joueur reste 90 jours pour que personne ne puisse le reprendre.</p>
+
+  <h2>Invitations</h2>
+  <p>Si l’administration t’invite par e-mail, nous enregistrons ton adresse, la langue de l’invitation et un éventuel mot personnel afin de t’envoyer l’invitation (art. 6, par. 1, point f du RGPD). Si tu ne l’acceptes pas, nous supprimons ces données au bout de <?= Invites::KEEP_DAYS ?> jours. Si tu l’acceptes, nous conservons seulement la mention que ton compte provient d’une invitation.</p>
 
   <h2>Newsletter</h2>
   <p>Tu ne reçois la newsletter que si tu la demandes et que ton adresse e-mail est confirmée (art. 6, par. 1, point a du RGPD). Tu peux t’y abonner à partir de 16 ans. Comme preuve, nous enregistrons la date, le texte du consentement et une empreinte de ton adresse IP. Tu peux te désabonner à tout moment avec le lien présent dans chaque numéro ou dans ton compte. Nous ne mesurons pas si tu ouvres les numéros ou cliques sur les liens.</p>

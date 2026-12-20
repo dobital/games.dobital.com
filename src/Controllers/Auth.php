@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace Portal\Controllers;
 
-use Portal\{Config, Http, HttpError, Password, PlayerName, RateLimit, Response, Session, Token, Totp, Users};
+use Portal\{Config, Http, HttpError, Invites, Lang, Password, PlayerName, RateLimit, Response, Session, Token, Totp, Users};
 
 // Registrieren, bestätigen, anmelden, Passwort vergessen
 final class Auth
@@ -15,7 +15,21 @@ final class Auth
         if (Session::user()) {
             return Response::redirect('/konto');
         }
-        return Response::view('register', ['title' => t('Registrieren'), 'errors' => $errors, 'old' => $old], $errors ? 422 : 200);
+        $token = Http::method() === 'POST' ? Http::post('einladung') : Http::query('einladung');
+        $invite = $token !== '' ? Invites::find($token) : null;
+        if ($token !== '' && !$invite) {
+            return Response::message(t('Einladung nicht mehr gültig'),
+                t('Die Einladung ist abgelaufen oder wurde schon angenommen. Hast du dein Konto schon angelegt, melde dich einfach an.'),
+                [t('Zur Anmeldung'), '/anmelden'], 410);
+        }
+        if (!$invite && !Invites::open()) {
+            return Response::message(t('Nur mit Einladung'), t('Neue Konten gibt es gerade nur mit Einladung. Spielen kannst du trotzdem, auch ohne Konto.'), [t('Zu den Spielen'), '/'], 403);
+        }
+        // Wer noch keine Sprache gewählt hat, sieht die Seite in der Sprache der Einladung
+        if ($invite && !isset(Lang::NAMES[Http::cookie('lang')])) {
+            Lang::use($invite['lang']);
+        }
+        return Response::view('register', ['title' => t('Registrieren'), 'errors' => $errors, 'old' => $old, 'invite' => $invite, 'token' => $invite ? $token : ''], $errors ? 422 : 200);
     }
 
     public static function register(): Response
@@ -31,6 +45,12 @@ final class Auth
         if (Http::post('website') !== '') {
             return $sent;
         }
+        if (Http::post('einladung') !== '') {
+            return self::registerInvited(Http::post('einladung'), $name, $password, $newsletter);
+        }
+        if (!Invites::open()) {
+            return self::registerForm();
+        }
         $errors = array_filter([
             'name' => PlayerName::problem($name),
             'email' => $email === null ? t('Bitte gib eine gültige E-Mail-Adresse ein.') : null,
@@ -44,6 +64,36 @@ final class Auth
         RateLimit::guard("register-mail:$email", 3, 3600);
         $problem = Users::register((string) PlayerName::clean($name), $email, $password, $newsletter);
         return $problem ? self::registerForm(['name' => $problem], $old) : $sent;
+    }
+
+    // Über den Link aus einer Einladung: Die Adresse steht fest, das Konto ist sofort freigeschaltet
+    private static function registerInvited(string $token, string $name, string $password, bool $newsletter): Response
+    {
+        $invite = Invites::find($token);
+        if (!$invite) {
+            return self::registerForm();
+        }
+        if (!isset(Lang::NAMES[Http::cookie('lang')])) {
+            Lang::use($invite['lang']);
+        }
+        $errors = array_filter([
+            'name' => PlayerName::problem($name),
+            'password' => Password::problem($password, [$name, $invite['email']]),
+        ]);
+        $old = ['name' => $name, 'newsletter' => $newsletter];
+        if ($errors) {
+            return self::registerForm($errors, $old);
+        }
+        RateLimit::guard('register-ip:' . Http::ipHash(), 6, 3600);
+        $result = Invites::accept($token, (string) PlayerName::clean($name), $password, $newsletter);
+        if (is_string($result)) {
+            return self::registerForm(['name' => $result], $old);
+        }
+        if ($result === null) {
+            return self::registerForm();
+        }
+        Session::start($result, false, false);
+        return Response::redirect('/konto?m=willkommen');
     }
 
     // Für die Anzeige beim Tippen

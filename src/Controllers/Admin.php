@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace Portal\Controllers;
 
-use Portal\{Db, Games, Http, HttpError, Mailer, Markup, Newsletter, PlayerName, Response, Scores, Session, Users};
+use Portal\{Db, Games, Http, HttpError, Invites, Lang, Mailer, Markup, Newsletter, PlayerName, Response, Scores, Session, Users};
 use Throwable;
 
 // Verwaltung: nur für Adressen aus admin_emails und nur mit Zwei-Faktor-Anmeldung
@@ -42,6 +42,11 @@ final class Admin
         'umbenannt' => 'Spielname geändert.',
         'name' => 'Dieser Name geht nicht: Er ist vergeben, gesperrt oder entspricht nicht den Regeln.',
         'selbst' => 'Dein eigenes Konto kannst du hier nicht sperren oder löschen.',
+        'eingeladen' => 'Einladung verschickt.',
+        'zurueckgezogen' => 'Einladung zurückgezogen. Der Link gilt nicht mehr.',
+        'konto' => 'Zu dieser Adresse gibt es inzwischen ein Konto.',
+        'offen' => 'Jeder kann jetzt ein Konto anlegen.',
+        'geschlossen' => 'Neue Konten gibt es jetzt nur noch mit Einladung.',
     ];
 
     public static function overview(): Response
@@ -136,6 +141,68 @@ final class Admin
         Db::run('DELETE FROM scores WHERE id = ?', [$row['id']]);
         self::log($admin, 'Highscore gelöscht', "{$row['game']}: " . ($row['name'] ?? $row['guest_name']) . ' ' . $row['score']);
         return Response::redirect('/admin/highscores?spiel=' . $row['game'] . '&m=geloescht');
+    }
+
+    // ---- Einladungen ----
+
+    public static function invites(?string $error = null, array $old = []): Response
+    {
+        self::guard();
+        return self::page('invites', 'Einladungen', [
+            'invites' => Db::all('SELECT i.*, u.name AS player, a.name AS admin FROM invites i
+                LEFT JOIN users u ON u.id = i.user_id LEFT JOIN users a ON a.id = i.invited_by ORDER BY i.id DESC LIMIT 200'),
+            'open' => Invites::open(),
+            'error' => $error,
+            'old' => $old + ['email' => '', 'lang' => 'de', 'message' => ''],
+        ], $error ? 422 : 200);
+    }
+
+    public static function inviteAction(): Response
+    {
+        $admin = self::guard();
+        $action = Http::post('action');
+        if ($action === 'oeffnen' || $action === 'schliessen') {
+            Invites::setOpen($action === 'oeffnen');
+            self::log($admin, $action === 'oeffnen' ? 'Registrierung für alle geöffnet' : 'Registrierung nur mit Einladung', '');
+            return Response::redirect('/admin/einladungen?m=' . ($action === 'oeffnen' ? 'offen' : 'geschlossen'));
+        }
+        $input = trim(Http::post('email'));
+        $lang = isset(Lang::NAMES[Http::post('lang')]) ? Http::post('lang') : 'de';
+        $message = trim((string) preg_replace('/\s+/u', ' ', Http::post('message')));
+        $old = ['email' => $input, 'lang' => $lang, 'message' => $message];
+        $email = Users::normalizeEmail($input);
+        if ($email === null) {
+            return self::invites('Bitte gib eine gültige E-Mail-Adresse ein.', $old);
+        }
+        if (iconv_strlen($message, 'UTF-8') > Invites::MESSAGE_MAX) {
+            return self::invites('Die persönliche Zeile darf höchstens ' . Invites::MESSAGE_MAX . ' Zeichen haben.', $old);
+        }
+        $problem = Invites::send($admin, $email, $lang, $message);
+        if ($problem !== null) {
+            return self::invites($problem, $old);
+        }
+        self::log($admin, 'Einladung verschickt', Invites::mask($email));
+        return Response::redirect('/admin/einladungen?m=eingeladen');
+    }
+
+    public static function inviteItemAction(string $id): Response
+    {
+        $admin = self::guard();
+        $invite = Db::one('SELECT * FROM invites WHERE id = ? AND accepted_at IS NULL', [(int) $id]) ?? throw new HttpError(404);
+        switch (Http::post('action')) {
+            case 'erneut':
+                if (Invites::send($admin, $invite['email'], $invite['lang'], $invite['message']) !== null) {
+                    Db::run('DELETE FROM invites WHERE id = ?', [$invite['id']]);
+                    return Response::redirect('/admin/einladungen?m=konto');
+                }
+                self::log($admin, 'Einladung erneut verschickt', Invites::mask($invite['email']));
+                return Response::redirect('/admin/einladungen?m=eingeladen');
+            case 'zurueckziehen':
+                Db::run('DELETE FROM invites WHERE id = ? AND accepted_at IS NULL', [$invite['id']]);
+                self::log($admin, 'Einladung zurückgezogen', Invites::mask($invite['email']));
+                return Response::redirect('/admin/einladungen?m=zurueckgezogen');
+        }
+        throw new HttpError(400, 'Unbekannte Aktion.');
     }
 
     // ---- Newsletter ----

@@ -1,5 +1,5 @@
 <nav class="tabs" aria-label="Verwaltung">
-  <?php foreach (['/admin' => 'Übersicht', '/admin/spieler' => 'Spieler', '/admin/highscores' => 'Highscores', '/admin/newsletter' => 'Newsletter'] as $href => $label): ?>
+  <?php foreach (['/admin' => 'Übersicht', '/admin/spieler' => 'Spieler', '/admin/highscores' => 'Highscores', '/admin/einladungen' => 'Einladungen', '/admin/newsletter' => 'Newsletter'] as $href => $label): ?>
     <a href="<?= $href ?>"<?= Portal\Http::path() === $href ? ' aria-current="page"' : '' ?>><?= $label ?></a>
   <?php endforeach ?>
 </nav>
