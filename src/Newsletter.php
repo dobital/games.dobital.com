@@ -10,6 +10,12 @@ final class Newsletter
     // 16 Jahre: Erst ab dann ist die Einwilligung ohne Eltern wirksam (Art. 8 DSGVO).
     public const WORDING = 'Ich möchte per Mail Neuigkeiten zu Spielen, Leveln und Aktionen bekommen. Ich bin mindestens 16 Jahre alt.';
 
+    // Wortlaut in der Sprache des Besuchers; so wird er auch als Nachweis gespeichert
+    public static function wording(): string
+    {
+        return t(self::WORDING);
+    }
+
     // Nur für Konten mit bestätigter Adresse. Das ist der zweite Schritt des Double-Opt-in.
     public static function subscribe(int $userId, string $source): void
     {
@@ -26,7 +32,7 @@ final class Newsletter
         $changed = Db::run("UPDATE users SET newsletter = ? WHERE id = ? AND newsletter <> ? AND status = 'active'", [$on, $userId, $on])->rowCount();
         if ($changed) {
             Db::run('INSERT INTO consents (user_id, type, granted, wording, source, ip_hash, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
-                [$userId, 'newsletter', $on, $on ? self::WORDING : 'Abmeldung', $source, Http::ipHash(), Db::time()]);
+                [$userId, 'newsletter', $on, $on ? self::wording() : 'Abmeldung', $source, Http::ipHash(), Db::time()]);
         }
     }
 
@@ -62,14 +68,20 @@ final class Newsletter
         });
     }
 
+    // Fuß und Abmeldetext in der Sprache des Empfängers
     public static function compose(array $issue, array $user): array
+    {
+        return Lang::with($user['lang'] ?? 'de', fn () => self::composeNow($issue, $user));
+    }
+
+    private static function composeNow(array $issue, array $user): array
     {
         $url = self::unsubscribeUrl((int) $user['id']);
         $body = str_replace('{{name}}', $user['name'], $issue['body']);
-        $footer = '<p style="margin:0 0 8px">Du bekommst diese E-Mail, weil du den Newsletter von Dobital Games bestellt hast. <a href="' . e($url) . '" style="color:#51627a">Newsletter abbestellen</a></p>';
+        $footer = '<p style="margin:0 0 8px">' . e(t('Du bekommst diese E-Mail, weil du den Newsletter von Dobital Games bestellt hast.')) . ' <a href="' . e($url) . '" style="color:#51627a">' . e(t('Newsletter abbestellen')) . '</a></p>';
         return [
             'subject' => str_replace('{{name}}', $user['name'], $issue['subject']),
-            'text' => Markup::text($body) . "\n\nNewsletter abbestellen: $url",
+            'text' => Markup::text($body) . "\n\n" . t('Newsletter abbestellen') . ": $url" . Mailer::textFooter(),
             'html' => Mailer::frame(Markup::html($body), $footer),
             'headers' => [
                 // Abmelde-Knopf in Gmail, Outlook und Co. (RFC 8058)

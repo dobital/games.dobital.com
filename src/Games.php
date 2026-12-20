@@ -74,6 +74,23 @@ final class Games
 
     public static function reached(array $game, array $entry): string
     {
-        return $entry['victory'] ? 'durchgespielt' : $game['level_word'] . ' ' . $entry['level'];
+        return $entry['victory'] ? t('durchgespielt') : self::text($game, 'level_word') . ' ' . $entry['level'];
+    }
+
+    // Text aus game.php in der aktuellen Sprache: entweder ein Text für alle oder ['de' => …, 'en' => …, 'fr' => …]
+    public static function text(array $game, string $key): mixed
+    {
+        return self::label($game[$key] ?? '');
+    }
+
+    public static function label(mixed $value): mixed
+    {
+        return is_array($value) && isset($value['de']) ? $value[Lang::current()] ?? $value['de'] : $value;
+    }
+
+    // Unter diesen Schlüsseln merken sich die Spiele ihre Sprache im Browser
+    public static function langKeys(): array
+    {
+        return array_values(array_filter(array_column(self::all(), 'lang_key')));
     }
 }

@@ -29,9 +29,9 @@ final class Account
     {
         $u = self::user();
         return Response::view('account', [
-            'title' => 'Dein Konto',
+            'title' => t('Dein Konto'),
             'u' => $u,
-            'message' => self::MESSAGES[Http::query('m')] ?? null,
+            'message' => isset(self::MESSAGES[Http::query('m')]) ? t(self::MESSAGES[Http::query('m')]) : null,
             'section' => $section,
             'error' => $error,
             'best' => Db::all('SELECT game, MAX(score) AS score, MAX(level) AS level, COUNT(*) AS runs FROM scores WHERE user_id = ? GROUP BY game', [$u['id']]),
@@ -44,7 +44,7 @@ final class Account
     // Verlangt das aktuelle Passwort; liefert bei falschem Passwort die Konto-Seite mit Fehlermeldung
     private static function confirmed(string $section): ?Response
     {
-        return Users::checkPassword(self::user(), Http::post('current')) ? null : self::show($section, 'Das aktuelle Passwort stimmt nicht.');
+        return Users::checkPassword(self::user(), Http::post('current')) ? null : self::show($section, t('Das aktuelle Passwort stimmt nicht.'));
     }
 
     public static function password(): Response
@@ -67,7 +67,7 @@ final class Account
         $u = self::user();
         $email = Users::normalizeEmail(Http::post('email'));
         if ($email === null || $email === $u['email']) {
-            return self::show('email', 'Bitte gib eine neue, gültige E-Mail-Adresse ein.');
+            return self::show('email', t('Bitte gib eine neue, gültige E-Mail-Adresse ein.'));
         }
         if ($fail = self::confirmed('email')) {
             return $fail;
@@ -120,7 +120,7 @@ final class Account
         }
         Session::destroy();
         Users::delete($u);
-        return Response::message('Konto gelöscht', 'Dein Konto und alle zugehörigen Daten sind entfernt. Spielen kannst du weiterhin ohne Konto.', ['Zu den Spielen', '/']);
+        return Response::message(t('Konto gelöscht'), t('Dein Konto und alle zugehörigen Daten sind entfernt. Spielen kannst du weiterhin ohne Konto.'), [t('Zu den Spielen'), '/']);
     }
 
     // ---- Zwei-Faktor-Anmeldung ----
@@ -141,7 +141,7 @@ final class Account
 
     private static function totpForm(string $secret, array $u, ?string $error = null): Response
     {
-        return Response::view('totp', ['title' => 'Zwei-Faktor-Anmeldung', 'secret' => $secret, 'uri' => Totp::uri($secret, $u['email']), 'error' => $error], $error ? 422 : 200);
+        return Response::view('totp', ['title' => t('Zwei-Faktor-Anmeldung'), 'secret' => $secret, 'uri' => Totp::uri($secret, $u['email']), 'error' => $error], $error ? 422 : 200);
     }
 
     public static function totpEnable(): Response
@@ -154,14 +154,14 @@ final class Account
         RateLimit::guard('mfa:' . $u['id'], 8, 900);
         $step = Totp::match($secret, Http::post('code'));
         if ($step === null) {
-            return self::totpForm($secret, $u, 'Der Code stimmt nicht. Geht die Uhr deines Handys richtig?');
+            return self::totpForm($secret, $u, t('Der Code stimmt nicht. Geht die Uhr deines Handys richtig?'));
         }
         [$plain, $hashes] = Totp::newRecoveryCodes();
         Db::run('UPDATE users SET totp_secret = totp_pending, totp_pending = NULL, totp_last_step = ?, recovery_codes = ? WHERE id = ?', [$step, json_encode($hashes), $u['id']]);
         Session::setMfa();
         Session::destroyOthers();
-        Users::notice($u, 'Zwei-Faktor-Anmeldung eingeschaltet', 'die Zwei-Faktor-Anmeldung für dein Konto bei Dobital Games ist jetzt eingeschaltet.');
-        return Response::view('recovery', ['title' => 'Wiederherstellungscodes', 'codes' => $plain]);
+        Users::notice($u, t('Zwei-Faktor-Anmeldung eingeschaltet'), t('die Zwei-Faktor-Anmeldung für dein Konto bei Dobital Games ist jetzt eingeschaltet.'));
+        return Response::view('recovery', ['title' => t('Wiederherstellungscodes'), 'codes' => $plain]);
     }
 
     public static function totpDisable(): Response
@@ -171,7 +171,7 @@ final class Account
             return $fail;
         }
         Db::run('UPDATE users SET totp_secret = NULL, totp_pending = NULL, recovery_codes = NULL WHERE id = ?', [$u['id']]);
-        Users::notice($u, 'Zwei-Faktor-Anmeldung ausgeschaltet', 'die Zwei-Faktor-Anmeldung für dein Konto bei Dobital Games wurde gerade ausgeschaltet.');
+        Users::notice($u, t('Zwei-Faktor-Anmeldung ausgeschaltet'), t('die Zwei-Faktor-Anmeldung für dein Konto bei Dobital Games wurde gerade ausgeschaltet.'));
         return Response::redirect('/konto?m=zwei-faktor-aus');
     }
 }

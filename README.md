@@ -8,7 +8,8 @@ PHP ab 8.1 und MySQL/MariaDB, ohne Framework, ohne Composer, ohne Build-Schritt.
 
 - `public/` – der einzige öffentliche Ordner: `index.php` nimmt alle Anfragen an, `play/<kürzel>/` enthält die Spiele
 - `src/` – Programmcode, `src/Controllers/` die Seiten, `src/GameApi.php` die Schnittstelle der Spiele
-- `views/` – HTML-Vorlagen
+- `views/` – HTML-Vorlagen; `name.en.php` oder `name.fr.php` ersetzt eine ganze Vorlage für diese Sprache (bisher nur die Datenschutzerklärung)
+- `lang/` – Übersetzungen ins Englische und Französische
 - `games/<kürzel>/game.php` – Angaben zu jedem Spiel
 - `db/` – Tabellen; neue Dateien `002_….sql` laufen beim nächsten Aufruf von selbst
 - `bin/` – `import-game.php` (Spiel übernehmen), `cron.php`, `router.php` (Entwicklung)
@@ -29,6 +30,17 @@ Die Spiele bleiben eigene Repositories. Ins Portal kommt ihr fertiger Build:
 Die Dateien landen in `public/play/<kürzel>/`, Prüfregeln und Spieldaten in `games/<kürzel>/`. Beides steht nicht im Git, muss also vor dem Hochladen erzeugt werden.
 
 **Neues Spiel:** `games/<kürzel>/game.php` nach einem vorhandenen Vorbild anlegen, Titelbild als `public/assets/games/<kürzel>.webp` (1140 × 642) ablegen, importieren. Das Spiel braucht in `api/lib/validate.php` die vier Funktionen `<prefix>_clean_stats`, `_level_errors`, `_level_score` und `_clean_name` und in `api/gamedata.json` eine Liste `levels`, so wie Starbugs und Chroma Chute.
+
+## Sprachen
+
+Das Portal spricht Deutsch, Englisch und Französisch. Die Verwaltung bleibt deutsch.
+
+- Im Code steht immer der deutsche Text, umschlossen von `t('…')`. Er ist zugleich der Schlüssel in `lang/en.php` und `lang/fr.php`. Fehlt dort ein Eintrag, erscheint der deutsche Text.
+- Platzhalter wie `{name}` oder `{link}…{/link}` werden in der Übersetzung genauso geschrieben, ihre Stellung im Satz ist frei.
+- Wer einen Text im Code ändert, ändert damit den Schlüssel und muss beide Wörterbücher anpassen. `php tests/run.php` meldet fehlende, verwaiste und unvollständige Einträge.
+- Die Sprache kommt aus dem Cookie `lang` (gesetzt über die Fahne in der Kopfzeile), sonst aus der Browsersprache. Angemeldete Spieler bekommen E-Mails, die sie nicht selbst auslösen, etwa den Newsletter, in ihrer zuletzt gewählten Sprache. Den Inhalt des Newsletters schreibt die Verwaltung weiterhin nur einmal.
+- Spieltexte (Untertitel, Beschreibung, Fakten) stehen je Sprache in `games/<kürzel>/game.php`. Mit `lang_key` nennt die Datei den localStorage-Schlüssel, unter dem das Spiel seine Sprache speichert. Beim Sprachwechsel im Portal wird er mitgesetzt, damit das Spiel in derselben Sprache startet.
+- Das helle oder dunkle Design merkt sich der Browser (localStorage `theme`). Ohne Wahl gilt die Einstellung des Systems.
 
 ## Veröffentlichen
 

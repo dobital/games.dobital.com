@@ -14,6 +14,7 @@ $routes = [
     'GET /newsletter/abmelden' => [Site::class, 'unsubscribeForm'],
     'POST /newsletter/abmelden' => [Site::class, 'unsubscribe'],
     'GET /cron/{slug}' => [Site::class, 'cron'],
+    'GET /sprache/{slug}' => [Site::class, 'language'],
 
     'GET /registrieren' => [Auth::class, 'registerForm'],
     'POST /registrieren' => [Auth::class, 'register'],
@@ -93,18 +94,18 @@ try {
         $response = Response::redirect('/anmelden?next=' . rawurlencode(Http::method() === 'GET' ? Http::path() : '/konto'));
     } else {
         [$title, $text] = match ($e->status) {
-            404 => ['Nicht gefunden', 'Diese Seite gibt es nicht (mehr).'],
-            429 => ['Kurz durchatmen', $e->getMessage()],
-            default => ['Das hat nicht geklappt', $e->getMessage() ?: 'Diese Anfrage war nicht möglich.'],
+            404 => [t('Nicht gefunden'), t('Diese Seite gibt es nicht (mehr).')],
+            429 => [t('Kurz durchatmen'), $e->getMessage()],
+            default => [t('Das hat nicht geklappt'), $e->getMessage() ?: t('Diese Anfrage war nicht möglich.')],
         };
-        $response = Response::message($title, $text, ['Zur Startseite', '/'], $e->status);
+        $response = Response::message($title, $text, [t('Zur Startseite'), '/'], $e->status);
     }
 } catch (Throwable $e) {
     // Details gehören ins Protokoll, nicht auf die Seite
     error_log('Portal: ' . $e::class . ': ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
     $response = str_starts_with(Http::path(), '/play/')
         ? new Response('{"ok":false,"error":"server"}', 500, ['Content-Type' => 'application/json; charset=utf-8'])
-        : new Response('<!doctype html><html lang="de"><meta charset="utf-8"><title>Fehler</title><h1>Hier klemmt gerade etwas</h1><p>Bitte versuche es in ein paar Minuten noch einmal.</p></html>', 500);
+        : new Response('<!doctype html><html lang="' . Portal\Lang::current() . '"><meta charset="utf-8"><title>' . e(t('Fehler')) . '</title><h1>' . e(t('Hier klemmt gerade etwas')) . '</h1><p>' . e(t('Bitte versuche es in ein paar Minuten noch einmal.')) . '</p></html>', 500);
 }
 ob_end_clean();
 $response->send();

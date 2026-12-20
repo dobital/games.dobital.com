@@ -18,6 +18,12 @@ spl_autoload_register(function (string $class): void {
     }
 });
 
+// Text in der Sprache des Besuchers, siehe Lang
+function t(string $text, array $vars = []): string
+{
+    return Portal\Lang::t($text, $vars);
+}
+
 // Text sicher in HTML ausgeben
 function e(string|int|float|null $s): string
 {

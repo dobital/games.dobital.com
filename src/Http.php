@@ -17,6 +17,17 @@ final class Http
         return $path === '/' ? '/' : rtrim($path, '/');
     }
 
+    // Pfad mit Abfrage der Seite, von der die Anfrage kam, wenn sie von hier stammt; sonst die Startseite
+    public static function referrer(): string
+    {
+        $ref = (string) ($_SERVER['HTTP_REFERER'] ?? '');
+        $base = rtrim((string) Config::get('base_url'), '/');
+        if ($ref === '' || !str_starts_with($ref, $base . '/')) {
+            return '/';
+        }
+        return substr($ref, strlen($base));
+    }
+
     // Formularfeld als Text; alles andere (Felder als Array, ungültiges UTF-8) gilt als leer
     public static function post(string $key): string
     {

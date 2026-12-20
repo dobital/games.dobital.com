@@ -26,7 +26,7 @@ final class RateLimit
     public static function guard(string $key, int $max, int $seconds): void
     {
         if (self::exceeded($key, $max, $seconds)) {
-            throw new HttpError(429, 'Zu viele Versuche. Bitte warte ein paar Minuten.');
+            throw new HttpError(429, t('Zu viele Versuche. Bitte warte ein paar Minuten.'));
         }
         self::hit($key);
     }

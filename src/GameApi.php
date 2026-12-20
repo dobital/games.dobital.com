@@ -251,7 +251,7 @@ final class GameApi
 
     private static function exclusiveList(array $game): array
     {
-        return array_map(fn ($id, $title) => ['id' => $id, 'title' => $title], array_keys($game['exclusive']), $game['exclusive']);
+        return array_map(fn ($id, $title) => ['id' => $id, 'title' => Games::label($title)], array_keys($game['exclusive']), $game['exclusive']);
     }
 
     // Die Leveldaten liegen außerhalb des öffentlichen Ordners und gehen nur an angemeldete Spieler

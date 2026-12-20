@@ -27,6 +27,34 @@
   --red: #b3261e;
   --green: #11703c;
   --radius: 10px;
+  --brand: #0062c4; /* Flächen mit weißer Schrift */
+  --night: #0b1f3a; /* Anzeigetafeln, Fuß, Schrift auf Gelb */
+  --field: #fff;
+  --field-line: #8fa9c6;
+  --ok-bg: #dff3e6;
+  --ok-ink: #0b4d28;
+  --danger: #b3261e;
+  --shadow: rgb(11 31 58 / 0.16);
+}
+/* Dunkles Design: gewählt über den Knopf oben oder vom System übernommen (theme.js) */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --blue: #7cbcff;
+  --blue-deep: #a9d3ff;
+  --ink: #e3ecf7;
+  --soft: #a3b5cc;
+  --mist: #0d1a2d;
+  --line: #273b57;
+  --paper: #15253c;
+  --red: #ff8f87;
+  --green: #74dd9f;
+  --brand: #0a4f9e;
+  --night: #070f1c;
+  --field: #0f1d31;
+  --field-line: #4d6688;
+  --ok-bg: #12351f;
+  --ok-ink: #a6e3bd;
+  --shadow: rgb(0 0 0 / 0.4);
 }
 
 *,
@@ -134,19 +162,89 @@ img {
 .top nav {
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: 4px;
   font-weight: 600;
 }
 .top nav form {
   margin: 0;
 }
-.player {
-  font-family: Orbitron, monospace;
-  font-weight: 700;
+.top nav .btn {
+  margin-left: 10px;
+}
+[data-theme='dark'] .brand img {
+  filter: brightness(1.9) saturate(0.85);
+}
+/* Symbolknöpfe: 44 px Fläche zum Tippen */
+.icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+}
+.icon:hover {
+  background: var(--mist);
+}
+.icon .i {
+  width: 24px;
+  height: 24px;
+}
+[data-theme='dark'] .to-dark,
+:root:not([data-theme='dark']) .to-light {
+  display: none;
+}
+.flag {
+  flex: none;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.18);
+}
+.lang,
+.lang[open] {
+  position: relative;
+  border: 0;
+  padding: 0;
+}
+.lang summary {
+  list-style: none;
+}
+.lang summary::-webkit-details-marker {
+  display: none;
+}
+.lang ul {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 10;
+  min-width: 180px;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 12px 30px var(--shadow);
+}
+.lang a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  color: var(--ink);
+  text-decoration: none;
+}
+.lang a:hover,
+.lang a[aria-current] {
+  background: var(--mist);
 }
 .bottom {
   margin-top: 72px;
-  background: var(--ink);
+  background: var(--night);
   color: #c6d8ec;
   font-size: 0.95rem;
 }
@@ -172,7 +270,7 @@ img {
   border-radius: 8px;
   padding: 0.62em 1.25em;
   background: var(--coin);
-  color: var(--ink);
+  color: var(--night);
   font: 750 1.05rem/1.2 'Exo 2', sans-serif;
   text-decoration: none;
   cursor: pointer;
@@ -206,7 +304,7 @@ img {
   transform: none;
 }
 .btn.danger {
-  background: var(--red);
+  background: var(--danger);
   color: #fff;
   box-shadow: none;
 }
@@ -229,7 +327,7 @@ img {
 .hero {
   position: relative;
   overflow: hidden;
-  background: var(--blue);
+  background: var(--brand);
   color: #fff;
   padding-block: 56px 190px;
 }
@@ -238,6 +336,16 @@ img {
 }
 .hero h1 {
   max-width: 18ch;
+}
+.greeting {
+  margin-bottom: 0.4em;
+  color: var(--coin);
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+/* Bis das Skript die Tageszeit kennt, bleibt der Platz frei, damit nichts springt */
+.js [data-greeting]:not([data-ready]) {
+  visibility: hidden;
 }
 .hero p {
   max-width: 46ch;
@@ -288,7 +396,7 @@ img {
   background: var(--paper);
   border-radius: 16px;
   overflow: hidden;
-  box-shadow: 0 14px 34px rgb(11 31 58 / 0.16);
+  box-shadow: 0 14px 34px var(--shadow);
 }
 .screen {
   display: block;
@@ -297,7 +405,7 @@ img {
 }
 .game-hero .screen {
   border-radius: 14px;
-  box-shadow: 0 0 0 8px var(--ink);
+  box-shadow: 0 0 0 8px var(--night);
 }
 .screen img {
   width: 100%;
@@ -342,7 +450,7 @@ a.screen:hover img {
 
 .scoreboard {
   container-type: inline-size;
-  background: var(--ink);
+  background: var(--night);
   color: #fff;
   padding: 16px 22px 18px;
 }
@@ -489,9 +597,9 @@ textarea {
   width: 100%;
   margin-top: 4px;
   padding: 0.6em 0.75em;
-  border: 2px solid #8fa9c6;
+  border: 2px solid var(--field-line);
   border-radius: 8px;
-  background: #fff;
+  background: var(--field);
   color: var(--ink);
   font: inherit;
   font-size: 1.05rem;
@@ -532,8 +640,8 @@ input[aria-invalid='true'] {
 }
 .notice {
   max-width: none;
-  background: #dff3e6;
-  color: #0b4d28;
+  background: var(--ok-bg);
+  color: var(--ok-ink);
   border-radius: 8px;
   padding: 10px 16px;
   font-weight: 600;
@@ -650,8 +758,8 @@ details form {
   font-size: 0.92rem;
 }
 .state.on {
-  background: #dff3e6;
-  color: #0b4d28;
+  background: var(--ok-bg);
+  color: var(--ok-ink);
 }
 .devices {
   list-style: none;
@@ -775,7 +883,7 @@ td form {
   font-weight: 600;
 }
 .chip[aria-current] {
-  background: var(--blue);
+  background: var(--brand);
   color: #fff;
 }
 .actions {
@@ -801,7 +909,9 @@ td form {
 }
 .mail-preview {
   max-width: 580px;
-  background: var(--paper);
+  color-scheme: light; /* zeigt die E-Mail so, wie sie ankommt */
+  color: #0b1f3a;
+  background: #fff;
   border-radius: 12px;
   padding: 26px;
 }
@@ -837,13 +947,22 @@ td form {
   .brand {
     font-size: 1.15rem;
   }
-  .top nav {
-    gap: 14px;
-  }
 }
+/* Schmales Handy: Kopfzeile bleibt einzeilig */
 @media (max-width: 420px) {
-  .top nav .btn {
+  .top nav .btn,
+  .brand span {
     display: none;
+  }
+  .top .wrap {
+    padding-inline: 14px;
+    column-gap: 10px;
+  }
+  .top nav {
+    gap: 2px;
+  }
+  .icon {
+    width: 38px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

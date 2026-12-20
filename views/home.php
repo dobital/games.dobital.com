@@ -1,27 +1,32 @@
 <?php
-use Portal\View;
+use Portal\{Games, View};
 $saves = (bool) array_filter($games, fn ($g) => !empty($g['saves']));
 $exclusive = (bool) array_filter($games, fn ($g) => $g['exclusive']);
+$hello = t('Hallo, {name}');
 ?>
 <section class="hero">
   <svg class="ring" viewBox="0 0 1200 520" aria-hidden="true" preserveAspectRatio="xMidYMid slice"><ellipse cx="960" cy="270" rx="520" ry="120" transform="rotate(-17 960 270)"/></svg>
   <div class="wrap">
-    <h1>Selbst gebaute Spiele, direkt im Browser.</h1>
-    <p>Kein Download, keine Werbung. Einfach losspielen, am Rechner oder auf dem Handy.</p>
+    <?php if ($user): ?>
+      <?php [$before, $after] = explode('{name}', $hello) + [1 => '']; ?>
+      <p class="greeting" data-greeting data-name="<?= e($user['name']) ?>" data-hello="<?= e($hello) ?>" data-morning="<?= e(t('Guten Morgen, {name}')) ?>" data-evening="<?= e(t('Guten Abend, {name}')) ?>"><?= e($before) ?><span class="arcade"><?= e($user['name']) ?></span><?= e($after) ?></p>
+    <?php endif ?>
+    <h1><?= e(t('Selbst gebaute Spiele, direkt im Browser.')) ?></h1>
+    <p><?= e(t('Kein Download, keine Werbung. Einfach losspielen, am Rechner oder auf dem Handy.')) ?></p>
   </div>
 </section>
-<section class="wrap shelf" aria-label="Spiele">
+<section class="wrap shelf" aria-label="<?= e(t('Spiele')) ?>">
   <?php foreach ($games as $slug => $g): ?>
     <article class="cabinet">
-      <a class="screen" href="/spiele/<?= e($slug) ?>"><img src="/assets/games/<?= e($slug) ?>.webp" alt="Bild aus <?= e($g['title']) ?>" width="1140" height="642"></a>
+      <a class="screen" href="/spiele/<?= e($slug) ?>"><img src="/assets/games/<?= e($slug) ?>.webp" alt="<?= e(t('Bild aus {game}', ['game' => $g['title']])) ?>" width="1140" height="642"></a>
       <div class="info">
         <h2><a href="/spiele/<?= e($slug) ?>"><?= e($g['title']) ?></a></h2>
-        <p><?= e($g['tagline']) ?></p>
-        <?php if ($g['installed']): ?><a class="btn" href="/play/<?= e($slug) ?>/">Spielen</a><?php else: ?><span class="soon">Bald spielbar</span><?php endif ?>
+        <p><?= e(Games::text($g, 'tagline')) ?></p>
+        <?php if ($g['installed']): ?><a class="btn" href="/play/<?= e($slug) ?>/"><?= e(t('Spielen')) ?></a><?php else: ?><span class="soon"><?= e(t('Bald spielbar')) ?></span><?php endif ?>
       </div>
       <div class="scoreboard">
-        <h3>Vorn in den letzten 24 Stunden</h3>
-        <?= View::render('board', ['entries' => $day[$slug], 'game' => $g, 'me' => $user['name'] ?? null, 'empty' => 'Noch keine Punkte. Platz 1 ist frei.']) ?>
+        <h3><?= e(t('Vorn in den letzten 24 Stunden')) ?></h3>
+        <?= View::render('board', ['entries' => $day[$slug], 'game' => $g, 'me' => $user['name'] ?? null, 'empty' => t('Noch keine Punkte. Platz 1 ist frei.')]) ?>
       </div>
     </article>
   <?php endforeach ?>
@@ -29,16 +34,16 @@ $exclusive = (bool) array_filter($games, fn ($g) => $g['exclusive']);
 <?php if (!$user): ?>
 <section class="wrap join">
   <div>
-    <h2>Spielen geht ohne Konto. Mit Konto bleibt dein Name stehen.</h2>
-    <p>Als Gast siehst du dein Ergebnis einen Tag lang in der Bestenliste. Mit Konto zählt es dauerhaft.</p>
-    <p><a class="btn" href="/registrieren">Konto anlegen</a></p>
+    <h2><?= e(t('Spielen geht ohne Konto. Mit Konto bleibt dein Name stehen.')) ?></h2>
+    <p><?= e(t('Als Gast siehst du dein Ergebnis einen Tag lang in der Bestenliste. Mit Konto zählt es dauerhaft.')) ?></p>
+    <p><a class="btn" href="/registrieren"><?= e(t('Konto anlegen')) ?></a></p>
   </div>
   <ul class="perks">
-    <li><strong>Dein fester Spielname</strong> Niemand sonst kann ihn verwenden.</li>
-    <li><strong>Dauerhafte Highscores</strong> In jedem Spiel zählt dein bestes Ergebnis.</li>
-    <?php if ($saves): ?><li><strong>Speicherpunkte</strong> Unterbrechen und später weiterspielen.</li><?php endif ?>
-    <?php if ($exclusive): ?><li><strong>Exklusive Level</strong> Nur für angemeldete Spieler.</li><?php endif ?>
-    <li><strong>Newsletter, wenn du willst</strong> Neue Spiele und Level zuerst erfahren.</li>
+    <li><strong><?= e(t('Dein fester Spielname')) ?></strong> <?= e(t('Niemand sonst kann ihn verwenden.')) ?></li>
+    <li><strong><?= e(t('Dauerhafte Highscores')) ?></strong> <?= e(t('In jedem Spiel zählt dein bestes Ergebnis.')) ?></li>
+    <?php if ($saves): ?><li><strong><?= e(t('Speicherpunkte')) ?></strong> <?= e(t('Unterbrechen und später weiterspielen.')) ?></li><?php endif ?>
+    <?php if ($exclusive): ?><li><strong><?= e(t('Exklusive Level')) ?></strong> <?= e(t('Nur für angemeldete Spieler.')) ?></li><?php endif ?>
+    <li><strong><?= e(t('Newsletter, wenn du willst')) ?></strong> <?= e(t('Neue Spiele und Level zuerst erfahren.')) ?></li>
   </ul>
 </section>
 <?php endif ?>

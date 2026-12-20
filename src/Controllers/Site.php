@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace Portal\Controllers;
 
-use Portal\{Config, Cron, Games, Http, HttpError, Newsletter, Response, Scores, Session};
+use Portal\{Config, Cron, Db, Games, Http, HttpError, Lang, Newsletter, Response, Scores, Session};
 
 // Öffentliche Seiten
 final class Site
@@ -33,16 +33,16 @@ final class Site
 
     public static function privacy(): Response
     {
-        return Response::view('privacy', ['title' => 'Datenschutz']);
+        return Response::view('privacy', ['title' => t('Datenschutz')]);
     }
 
     public static function unsubscribeForm(): Response
     {
         $user = Newsletter::checkUnsubscribe(Http::query('u'), Http::query('t'));
         if (!$user) {
-            return Response::message('Link ungültig', 'Melde dich an und schalte den Newsletter in deinem Konto aus.', ['Zum Konto', '/konto'], 404);
+            return Response::message(t('Link ungültig'), t('Melde dich an und schalte den Newsletter in deinem Konto aus.'), [t('Zum Konto'), '/konto'], 404);
         }
-        return Response::view('unsubscribe', ['title' => 'Newsletter abbestellen', 'u' => Http::query('u'), 't' => Http::query('t')]);
+        return Response::view('unsubscribe', ['title' => t('Newsletter abbestellen'), 'u' => Http::query('u'), 't' => Http::query('t')]);
     }
 
     // Ohne Formular-Token, weil auch Mailprogramme diesen Aufruf machen (RFC 8058); die Signatur im Link genügt
@@ -53,7 +53,20 @@ final class Site
             throw new HttpError(404);
         }
         Newsletter::unsubscribe((int) $user['id'], 'Abmeldelink');
-        return Response::message('Newsletter abbestellt', 'Du bekommst keinen Newsletter mehr. Dein Konto bleibt bestehen.', ['Zu den Spielen', '/']);
+        return Response::message(t('Newsletter abbestellt'), t('Du bekommst keinen Newsletter mehr. Dein Konto bleibt bestehen.'), [t('Zu den Spielen'), '/']);
+    }
+
+    // Sprache wählen und auf dieselbe Seite zurück. Angemeldete bekommen E-Mails dann ebenfalls in dieser Sprache.
+    public static function language(string $lang): Response
+    {
+        if (!isset(Lang::NAMES[$lang])) {
+            throw new HttpError(404);
+        }
+        Http::setCookie('lang', $lang, time() + 365 * 86400);
+        if ($user = Session::user()) {
+            Db::run('UPDATE users SET lang = ? WHERE id = ?', [$lang, $user['id']]);
+        }
+        return Response::redirect(Lang::safeBack(Http::query('zurueck')));
     }
 
     public static function cron(string $key): Response

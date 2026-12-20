@@ -32,7 +32,7 @@ final class Csrf
         $secret = Http::cookie('csrf');
         $ok = $secret !== '' && !Http::isCrossSite() && hash_equals(Crypto::mac('csrf', $secret), Http::post('csrf'));
         if (!$ok) {
-            throw new HttpError(403, 'Das Formular ist abgelaufen. Lade die Seite neu und versuche es noch einmal.');
+            throw new HttpError(403, t('Das Formular ist abgelaufen. Lade die Seite neu und versuche es noch einmal.'));
         }
     }
 }

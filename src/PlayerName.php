@@ -61,10 +61,10 @@ final class PlayerName
     {
         $name = self::clean($input);
         if ($name === null) {
-            return 'Der Spielname braucht ' . self::RULES . '.';
+            return t('Der Spielname braucht {rules}.', ['rules' => t(self::RULES)]);
         }
         if (self::isForbidden($name) || self::isTaken($name)) {
-            return "„{$name}“ ist nicht verfügbar oder einem vorhandenen Namen zu ähnlich.";
+            return t('„{name}“ ist nicht verfügbar oder einem vorhandenen Namen zu ähnlich.', ['name' => $name]);
         }
         return null;
     }

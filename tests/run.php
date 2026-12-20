@@ -7,7 +7,7 @@ putenv('PORTAL_CONFIG=' . __DIR__ . '/config.php');
 require __DIR__ . '/../src/bootstrap.php';
 require __DIR__ . '/Client.php';
 
-use Portal\{Cleanup, Config, Crypto, Db, Markup, Newsletter, Password, PlayerName, Session, Totp};
+use Portal\{Cleanup, Config, Crypto, Db, Lang, Markup, Newsletter, Password, PlayerName, Session, Totp, Users, View};
 
 $base = (string) Config::get('base_url');
 $port = parse_url($base, PHP_URL_PORT);
@@ -416,6 +416,81 @@ foreach (['scores', 'saves', 'sessions', 'consents', 'runs', 'tokens'] as $t) {
 ok('Konto und alle Daten weg', $nova->status === 200 && !Db::value("SELECT COUNT(*) FROM users WHERE id = ?", [$nid]) && $left === 0);
 ok('Name bleibt vorerst gesperrt', PlayerName::isTaken('NOVA'));
 ok('Abschied per E-Mail', (mails()[0]['subject'] ?? '') === 'Dein Konto wurde gelöscht');
+
+group('Sprachen');
+ok('Browsersprache wird erkannt', Lang::negotiate('fr-CH, fr;q=0.9, en;q=0.8') === 'fr' && Lang::negotiate('es, en-GB;q=0.7') === 'en'
+    && Lang::negotiate('en;q=0.2, de;q=0.9') === 'de' && Lang::negotiate('') === 'de' && Lang::negotiate('es') === 'de');
+$c = new Client($base);
+$c->request('GET', '/anmelden', null, ['Accept-Language' => 'fr-FR,fr;q=0.9']);
+ok('ohne Wahl gilt die Browsersprache', str_contains($c->body, '<html lang="fr"') && str_contains($c->body, "Mot de passe oublié\u{202F}?"));
+$c->get('/sprache/en?zurueck=' . rawurlencode('/anmelden?next=/konto'));
+ok('Sprachwechsel führt auf dieselbe Seite zurück', $c->status === 303 && $c->location() === '/anmelden?next=/konto' && ($c->cookies['lang'] ?? '') === 'en', $c->location());
+$c->request('GET', '/anmelden', null, ['Accept-Language' => 'fr']);
+ok('gewählte Sprache geht vor', str_contains($c->body, '<html lang="en"') && str_contains($c->body, 'Forgot your password?'));
+ok('kein Sprung auf fremde Seiten', $c->get('/sprache/de?zurueck=//example.com')->location() === '/' && $c->get('/sprache/de?zurueck=https://example.com/')->location() === '/'
+    && $c->get('/sprache/de?zurueck=' . rawurlencode('/\\example.com'))->location() === '/');
+ok('unbekannte Sprache', $c->get('/sprache/xx')->status === 404);
+$c->get('/sprache/en');
+ok('Datenschutz in eigener Fassung', str_contains($c->get('/datenschutz')->body, '<h1>Privacy</h1>') && str_contains($c->body, 'German version of this page is the binding one'));
+ok('Fehlerseiten übersetzt', $c->get('/gibts-nicht')->status === 404 && str_contains($c->body, 'Not found'));
+ok('Spieltexte je Sprache', str_contains($c->get('/spiele/testspiel')->body, 'Good to know') && str_contains($c->get('/')->body, 'Create account'));
+ok('Zahlen nach Sprache', View::number(186335) === '186.335' && Lang::with('en', fn () => View::number(186335)) === '186,335'
+    && Lang::with('fr', fn () => View::number(186335)) === "186\u{202F}335");
+ok('französische Satzzeichen', Lang::with('fr', fn () => t('Noch kein Konto?')) === "Pas encore de compte\u{202F}?" && Lang::current() === 'de');
+
+$ada = new Client($base);
+$ada->get('/sprache/en');
+$ada->submit('/registrieren', '/registrieren', ['name' => 'Ada', 'email' => 'ada@example.com', 'password' => PW, 'newsletter' => '1']);
+$mail = array_values(array_filter(mails(), fn ($m) => $m['to'] === 'ada@example.com'))[0] ?? ['subject' => '', 'text' => '', 'raw' => ''];
+ok('Bestätigung in der Sprache der Registrierung', $mail['subject'] === 'Confirm your email address' && str_contains($mail['text'], 'Hi ADA,') && str_contains($mail['text'], 'Legal notice:'), $mail['subject']);
+ok('Konto merkt sich die Sprache', Db::value("SELECT lang FROM users WHERE name = 'ADA'") === 'en');
+$link = linkIn($mail);
+$ada->submit($link, '/bestaetigen', ['token' => substr($link, -64), 'password' => PW, 'newsletter' => '1']);
+ok('Hinweis nach dem Freischalten übersetzt', str_contains($ada->get('/konto?m=willkommen')->body, 'Welcome! Your account is activated.'));
+ok('Einwilligung im gezeigten Wortlaut gespeichert', Db::value("SELECT c.wording FROM consents c JOIN users u ON u.id = c.user_id WHERE u.name = 'ADA' AND c.granted = 1") === Lang::dict('en')[Newsletter::WORDING]);
+$home = $ada->get('/')->body;
+ok('Kopfzeile mit Symbolen', str_contains($home, 'aria-label="Your account: ADA"') && str_contains($home, 'aria-label="Log out"') && str_contains($home, 'data-theme-toggle') && !str_contains($home, '>Log out<'));
+ok('Begrüßung für alle Tageszeiten', str_contains($home, 'data-greeting data-name="ADA" data-hello="Hello, {name}" data-morning="Good morning, {name}" data-evening="Good evening, {name}"')
+    && str_contains($home, 'Hello, <span class="arcade">ADA</span>'));
+ok('keine Begrüßung für Gäste', !str_contains($c->get('/')->body, 'data-greeting'));
+$ada->get('/sprache/fr');
+ok('Sprachwechsel ändert die Sprache des Kontos', Db::value("SELECT lang FROM users WHERE name = 'ADA'") === 'fr');
+$issue = Newsletter::compose(['subject' => 'Neu', 'body' => 'Hallo {{name}}'], Users::byEmail('ada@example.com'));
+ok('Newsletter-Fuß in der Sprache des Empfängers', str_contains($issue['html'], 'Se désabonner de la newsletter') && str_contains($issue['text'], 'Mentions légales') && Lang::current() === 'de');
+
+group('Übersetzungen vollständig');
+$pattern = <<<'RE'
+/\bt\('((?:[^'\\]|\\.)*)'/u
+RE;
+$used = [PlayerName::RULES => true, Newsletter::WORDING => true];
+foreach ((new ReflectionClassConstant(Portal\Controllers\Account::class, 'MESSAGES'))->getValue() as $text) {
+    $used[$text] = true;
+}
+$root = __DIR__ . '/..';
+foreach (array_merge(glob("$root/src/*.php"), glob("$root/src/Controllers/*.php"), glob("$root/views/*.php"), ["$root/public/index.php"]) as $file) {
+    preg_match_all($pattern, (string) file_get_contents($file), $m);
+    foreach ($m[1] as $text) {
+        $used[str_replace(["\\'", '\\\\'], ["'", '\\'], $text)] = true;
+    }
+}
+foreach (['en' => 'Englisch', 'fr' => 'Französisch'] as $lang => $label) {
+    $dict = Lang::dict($lang);
+    $missing = array_keys(array_diff_key($used, $dict));
+    $unused = array_keys(array_diff_key($dict, $used));
+    $holes = array_filter(array_keys($dict), function ($de) use ($dict, $lang) {
+        preg_match_all('/\{[a-z\/]+\}/', $de, $a);
+        preg_match_all('/\{[a-z\/]+\}/', $dict[$de], $b);
+        sort($a[0]);
+        sort($b[0]);
+        return $a[0] !== $b[0];
+    });
+    ok("$label: jeder Text übersetzt", !$missing, implode(' | ', array_slice($missing, 0, 3)));
+    ok("$label: keine verwaisten Einträge", !$unused, implode(' | ', array_slice($unused, 0, 3)));
+    ok("$label: Platzhalter vollständig", !$holes, implode(' | ', array_slice($holes, 0, 3)));
+    foreach (['privacy'] as $view) {
+        ok("$label: eigene Fassung von $view", is_file("$root/views/$view.$lang.php"));
+    }
+}
 
 group('Aufräumen');
 Db::run("UPDATE users SET created_at = ? WHERE status = 'pending'", [Db::time(-49 * 3600)]);

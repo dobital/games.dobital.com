@@ -46,12 +46,12 @@ final class Users
             // Wer die Adresse schon nutzt, erfährt es per E-Mail. Der Name wird trotzdem kurz belegt,
             // sonst ließe sich an einem frei gebliebenen Namen ablesen, dass es das Konto schon gibt.
             PlayerName::hold($name, self::CONFIRM_HOURS * 3600);
-            MailQueue::push($email, 'Du hast schon ein Konto', [
-                "Hallo {$existing['name']},",
-                'gerade wollte sich jemand mit deiner E-Mail-Adresse bei Dobital Games registrieren. Du hast aber schon ein Konto, es wurde nichts geändert.',
-                'Warst du das selbst? Dann melde dich einfach an. Falls du dein Passwort nicht mehr weißt, kannst du dort ein neues setzen.',
-                ['button' => 'Zur Anmeldung', 'url' => Config::url('/anmelden')],
-            ]);
+            Lang::with($existing['lang'], fn () => MailQueue::push($email, t('Du hast schon ein Konto'), [
+                t('Hallo {name},', ['name' => $existing['name']]),
+                t('gerade wollte sich jemand mit deiner E-Mail-Adresse bei Dobital Games registrieren. Du hast aber schon ein Konto, es wurde nichts geändert.'),
+                t('Warst du das selbst? Dann melde dich einfach an. Falls du dein Passwort nicht mehr weißt, kannst du dort ein neues setzen.'),
+                ['button' => t('Zur Anmeldung'), 'url' => Config::url('/anmelden')],
+            ]));
             return null;
         }
         try {
@@ -59,13 +59,13 @@ final class Users
                 if ($existing) {
                     Db::run("DELETE FROM users WHERE id = ? AND status = 'pending'", [$existing['id']]);
                 }
-                Db::run('INSERT INTO users (name, name_key, email, password_hash, newsletter, created_at) VALUES (?, ?, ?, ?, ?, ?)',
-                    [$name, PlayerName::key($name), $email, $hash, $newsletter, Db::time()]);
+                Db::run('INSERT INTO users (name, name_key, email, password_hash, newsletter, lang, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+                    [$name, PlayerName::key($name), $email, $hash, $newsletter, Lang::current(), Db::time()]);
                 return Db::lastId();
             });
         } catch (PDOException $e) {
             if (Db::isDuplicate($e)) {
-                return "„{$name}“ wurde gerade eben vergeben. Bitte wähle einen anderen Spielnamen.";
+                return t('„{name}“ wurde gerade eben vergeben. Bitte wähle einen anderen Spielnamen.', ['name' => $name]);
             }
             throw $e;
         }
@@ -76,12 +76,12 @@ final class Users
     public static function sendConfirm(int $id, string $name, string $email): void
     {
         $token = Token::create($id, 'confirm', self::CONFIRM_HOURS * 3600);
-        MailQueue::push($email, 'Bestätige deine E-Mail-Adresse', [
-            "Hallo {$name},",
-            'du hast dich bei Dobital Games registriert. Mit diesem Link und deinem Passwort schaltest du das Konto frei:',
-            ['button' => 'Konto freischalten', 'url' => Config::url('/bestaetigen?token=' . $token)],
-            'Der Link gilt ' . self::CONFIRM_HOURS . ' Stunden. Danach löschen wir die Angaben wieder.',
-            'Du hast dich nicht registriert? Dann brauchst du nichts zu tun. Ohne Bestätigung wird kein Konto angelegt, und du bekommst keine weiteren E-Mails.',
+        MailQueue::push($email, t('Bestätige deine E-Mail-Adresse'), [
+            t('Hallo {name},', ['name' => $name]),
+            t('du hast dich bei Dobital Games registriert. Mit diesem Link und deinem Passwort schaltest du das Konto frei:'),
+            ['button' => t('Konto freischalten'), 'url' => Config::url('/bestaetigen?token=' . $token)],
+            t('Der Link gilt {hours} Stunden. Danach löschen wir die Angaben wieder.', ['hours' => self::CONFIRM_HOURS]),
+            t('Du hast dich nicht registriert? Dann brauchst du nichts zu tun. Ohne Bestätigung wird kein Konto angelegt, und du bekommst keine weiteren E-Mails.'),
         ]);
     }
 
@@ -110,7 +110,7 @@ final class Users
         $limits = [["login:$email:$ip", 8, 900], ["login-ip:$ip", 40, 900], ["login-acc:$email", 60, 3600]];
         foreach ($limits as [$key, $max, $seconds]) {
             if (RateLimit::exceeded($key, $max, $seconds)) {
-                throw new HttpError(429, 'Zu viele Anmeldeversuche. Bitte warte 15 Minuten oder setze dein Passwort neu.');
+                throw new HttpError(429, t('Zu viele Anmeldeversuche. Bitte warte 15 Minuten oder setze dein Passwort neu.'));
             }
         }
         $user = self::byEmail($email);
@@ -131,7 +131,7 @@ final class Users
     {
         $key = 'sudo:' . $user['id'];
         if (RateLimit::exceeded($key, 8, 900)) {
-            throw new HttpError(429, 'Zu viele Versuche mit falschem Passwort. Bitte warte 15 Minuten.');
+            throw new HttpError(429, t('Zu viele Versuche mit falschem Passwort. Bitte warte 15 Minuten.'));
         }
         if (Password::verify($password, $user['password_hash'])) {
             return true;
@@ -153,11 +153,11 @@ final class Users
             return;
         }
         $token = Token::create((int) $user['id'], 'reset', self::RESET_MINUTES * 60);
-        MailQueue::push($email, 'Neues Passwort setzen', [
-            "Hallo {$user['name']},",
-            'hier kannst du ein neues Passwort für Dobital Games setzen:',
-            ['button' => 'Neues Passwort setzen', 'url' => Config::url('/passwort-neu?token=' . $token)],
-            'Der Link gilt ' . self::RESET_MINUTES . ' Minuten und nur einmal. Hast du das nicht angefordert, kannst du diese E-Mail ignorieren. Dein Passwort bleibt dann, wie es ist.',
+        MailQueue::push($email, t('Neues Passwort setzen'), [
+            t('Hallo {name},', ['name' => $user['name']]),
+            t('hier kannst du ein neues Passwort für Dobital Games setzen:'),
+            ['button' => t('Neues Passwort setzen'), 'url' => Config::url('/passwort-neu?token=' . $token)],
+            t('Der Link gilt {minutes} Minuten und nur einmal. Hast du das nicht angefordert, kannst du diese E-Mail ignorieren. Dein Passwort bleibt dann, wie es ist.', ['minutes' => self::RESET_MINUTES]),
         ]);
     }
 
@@ -166,17 +166,17 @@ final class Users
         Db::run('UPDATE users SET password_hash = ? WHERE id = ?', [Password::hash($password), $user['id']]);
         Token::clear((int) $user['id'], 'reset');
         Token::clear((int) $user['id'], 'mfa');
-        self::notice($user, 'Dein Passwort wurde geändert', 'das Passwort deines Kontos bei Dobital Games wurde gerade geändert. Alle anderen Geräte wurden abgemeldet.');
+        self::notice($user, t('Dein Passwort wurde geändert'), t('das Passwort deines Kontos bei Dobital Games wurde gerade geändert. Alle anderen Geräte wurden abgemeldet.'));
     }
 
     // Sicherheitshinweis an die Adresse des Kontos
     public static function notice(array $user, string $subject, string $text): void
     {
         MailQueue::push($user['email'], $subject, [
-            "Hallo {$user['name']},",
+            t('Hallo {name},', ['name' => $user['name']]),
             $text,
-            'Warst du das nicht? Dann setze sofort ein neues Passwort und schreib uns: ' . Config::get('mail.reply_to', Config::get('mail.from')),
-            ['button' => 'Neues Passwort setzen', 'url' => Config::url('/passwort-vergessen')],
+            t('Warst du das nicht? Dann setze sofort ein neues Passwort und schreib uns: {email}', ['email' => Config::get('mail.reply_to', Config::get('mail.from'))]),
+            ['button' => t('Neues Passwort setzen'), 'url' => Config::url('/passwort-vergessen')],
         ]);
     }
 
@@ -185,20 +185,20 @@ final class Users
     public static function requestEmailChange(array $user, string $email): void
     {
         if (self::byEmail($email)) {
-            MailQueue::push($email, 'Diese Adresse hat schon ein Konto', [
-                'Hallo,',
-                'jemand wollte diese E-Mail-Adresse für ein anderes Konto bei Dobital Games verwenden. Sie gehört aber schon zu einem Konto, es wurde nichts geändert.',
+            MailQueue::push($email, t('Diese Adresse hat schon ein Konto'), [
+                t('Hallo,'),
+                t('jemand wollte diese E-Mail-Adresse für ein anderes Konto bei Dobital Games verwenden. Sie gehört aber schon zu einem Konto, es wurde nichts geändert.'),
             ]);
             return;
         }
         $token = Token::create((int) $user['id'], 'email', 24 * 3600, $email);
-        MailQueue::push($email, 'Bestätige deine neue E-Mail-Adresse', [
-            "Hallo {$user['name']},",
-            'du möchtest diese Adresse für dein Konto bei Dobital Games verwenden. Bestätige das hier:',
-            ['button' => 'Neue Adresse bestätigen', 'url' => Config::url('/email-bestaetigen?token=' . $token)],
-            'Der Link gilt 24 Stunden. Bis dahin gilt weiter deine alte Adresse.',
+        MailQueue::push($email, t('Bestätige deine neue E-Mail-Adresse'), [
+            t('Hallo {name},', ['name' => $user['name']]),
+            t('du möchtest diese Adresse für dein Konto bei Dobital Games verwenden. Bestätige das hier:'),
+            ['button' => t('Neue Adresse bestätigen'), 'url' => Config::url('/email-bestaetigen?token=' . $token)],
+            t('Der Link gilt 24 Stunden. Bis dahin gilt weiter deine alte Adresse.'),
         ]);
-        self::notice($user, 'Änderung deiner E-Mail-Adresse', 'für dein Konto bei Dobital Games wurde eine neue E-Mail-Adresse angefordert. Sie gilt erst, wenn sie bestätigt ist.');
+        self::notice($user, t('Änderung deiner E-Mail-Adresse'), t('für dein Konto bei Dobital Games wurde eine neue E-Mail-Adresse angefordert. Sie gilt erst, wenn sie bestätigt ist.'));
     }
 
     public static function confirmEmailChange(array $user, string $token): bool
@@ -230,9 +230,9 @@ final class Users
             Db::run('DELETE FROM mail_queue WHERE user_id = ?', [$user['id']]);
             Db::run('DELETE FROM users WHERE id = ?', [$user['id']]);
         });
-        MailQueue::push($user['email'], 'Dein Konto wurde gelöscht', [
-            "Hallo {$user['name']},",
-            'dein Konto bei Dobital Games und alle zugehörigen Daten sind gelöscht: Highscores, Speicherpunkte und Newsletter-Anmeldung. Danke fürs Mitspielen!',
+        MailQueue::push($user['email'], t('Dein Konto wurde gelöscht'), [
+            t('Hallo {name},', ['name' => $user['name']]),
+            t('dein Konto bei Dobital Games und alle zugehörigen Daten sind gelöscht: Highscores, Speicherpunkte und Newsletter-Anmeldung. Danke fürs Mitspielen!'),
         ]);
     }
 
@@ -249,6 +249,7 @@ final class Users
                 'letzte_anmeldung' => $user['last_login_at'],
                 'newsletter' => (bool) $user['newsletter'],
                 'zwei_faktor' => $user['totp_secret'] !== null,
+                'sprache' => $user['lang'],
             ],
             'einwilligungen' => Db::all('SELECT type, granted, wording, source, created_at FROM consents WHERE user_id = ? ORDER BY id', $id),
             'highscores' => Db::all('SELECT game, score, level, victory, continues, created_at FROM scores WHERE user_id = ? ORDER BY id', $id),

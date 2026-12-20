@@ -1,10 +1,10 @@
 <?php use Portal\Csrf; ?>
 <section class="sheet">
-  <h1>Neue E-Mail-Adresse</h1>
-  <p>Dein Konto soll ab jetzt <strong><?= e($email) ?></strong> verwenden.</p>
+  <h1><?= e(t('Neue E-Mail-Adresse')) ?></h1>
+  <p><?= t('Dein Konto soll ab jetzt {email} verwenden.', ['email' => '<strong>' . e($email) . '</strong>']) ?></p>
   <form method="post" action="/email-bestaetigen">
     <?= Csrf::field() ?>
     <input type="hidden" name="token" value="<?= e($token) ?>">
-    <p><button class="btn">Adresse bestätigen</button></p>
+    <p><button class="btn"><?= e(t('Adresse bestätigen')) ?></button></p>
   </form>
 </section>

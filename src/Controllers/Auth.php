@@ -15,7 +15,7 @@ final class Auth
         if (Session::user()) {
             return Response::redirect('/konto');
         }
-        return Response::view('register', ['title' => 'Registrieren', 'errors' => $errors, 'old' => $old], $errors ? 422 : 200);
+        return Response::view('register', ['title' => t('Registrieren'), 'errors' => $errors, 'old' => $old], $errors ? 422 : 200);
     }
 
     public static function register(): Response
@@ -25,7 +25,7 @@ final class Auth
         $password = Http::post('password');
         $email = Users::normalizeEmail(Http::post('email'));
         $newsletter = Http::post('newsletter') === '1';
-        $sent = Response::view('check-mail', ['title' => 'E-Mail bestätigen', 'email' => $email ?? '']);
+        $sent = Response::view('check-mail', ['title' => t('E-Mail bestätigen'), 'email' => $email ?? '']);
 
         // Für Menschen unsichtbares Feld: Füllt es ein Bot aus, sieht er dieselbe Antwort, es passiert aber nichts
         if (Http::post('website') !== '') {
@@ -33,7 +33,7 @@ final class Auth
         }
         $errors = array_filter([
             'name' => PlayerName::problem($name),
-            'email' => $email === null ? 'Bitte gib eine gültige E-Mail-Adresse ein.' : null,
+            'email' => $email === null ? t('Bitte gib eine gültige E-Mail-Adresse ein.') : null,
             'password' => Password::problem($password, [$name, (string) $email]),
         ]);
         $old = ['name' => $name, 'email' => Http::post('email'), 'newsletter' => $newsletter];
@@ -55,7 +55,7 @@ final class Auth
         }
         RateLimit::hit($key);
         $problem = PlayerName::problem(Http::query('name'));
-        return Response::json(['ok' => true, 'free' => $problem === null, 'message' => $problem ?? 'Dieser Spielname ist frei.']);
+        return Response::json(['ok' => true, 'free' => $problem === null, 'message' => $problem ?? t('Dieser Spielname ist frei.')]);
     }
 
     // Der Link allein ändert nichts: Virenscanner und Mailprogramme rufen Links vorab auf
@@ -64,11 +64,11 @@ final class Auth
         $token = Http::method() === 'POST' ? Http::post('token') : Http::query('token');
         $user = Token::find($token, 'confirm');
         if (!$user) {
-            return Response::message('Link nicht mehr gültig',
-                'Vielleicht ist dein Konto schon freigeschaltet, dann kannst du dich anmelden. Ist der Link älter als ' . Users::CONFIRM_HOURS . ' Stunden, registriere dich bitte noch einmal.',
-                ['Zur Anmeldung', '/anmelden'], 410);
+            return Response::message(t('Link nicht mehr gültig'),
+                t('Vielleicht ist dein Konto schon freigeschaltet, dann kannst du dich anmelden. Ist der Link älter als {hours} Stunden, registriere dich bitte noch einmal.', ['hours' => Users::CONFIRM_HOURS]),
+                [t('Zur Anmeldung'), '/anmelden'], 410);
         }
-        return Response::view('confirm', ['title' => 'Konto freischalten', 'user' => $user, 'token' => $token, 'error' => $error], $error ? 422 : 200);
+        return Response::view('confirm', ['title' => t('Konto freischalten'), 'user' => $user, 'token' => $token, 'error' => $error], $error ? 422 : 200);
     }
 
     public static function confirm(): Response
@@ -79,7 +79,7 @@ final class Auth
             return self::confirmForm();
         }
         if (!Users::checkPassword($user, Http::post('password'))) {
-            return self::confirmForm('Das ist nicht das Passwort, das bei der Registrierung gewählt wurde. Passt es nicht mehr, registriere dich einfach neu.');
+            return self::confirmForm(t('Das ist nicht das Passwort, das bei der Registrierung gewählt wurde. Passt es nicht mehr, registriere dich einfach neu.'));
         }
         if (!Users::confirm($user, $token, Http::post('newsletter') === '1')) {
             return self::confirmForm();
@@ -93,7 +93,7 @@ final class Auth
         if (Session::user()) {
             return Response::redirect('/konto');
         }
-        return Response::view('login', ['title' => 'Anmelden', 'error' => $error, 'email' => $email, 'next' => self::next()], $error ? $status : 200);
+        return Response::view('login', ['title' => t('Anmelden'), 'error' => $error, 'email' => $email, 'next' => self::next()], $error ? $status : 200);
     }
 
     public static function login(): Response
@@ -107,17 +107,17 @@ final class Auth
             return self::loginForm($e->getMessage(), $input, $e->status);
         }
         if (!$user) {
-            return self::loginForm('E-Mail-Adresse oder Passwort stimmt nicht.', $input);
+            return self::loginForm(t('E-Mail-Adresse oder Passwort stimmt nicht.'), $input);
         }
         if ($user['status'] === 'blocked') {
-            return self::loginForm('Dieses Konto ist gesperrt. Bei Fragen schreib uns: ' . Config::get('mail.reply_to'), $input, 403);
+            return self::loginForm(t('Dieses Konto ist gesperrt. Bei Fragen schreib uns: {email}', ['email' => Config::get('mail.reply_to')]), $input, 403);
         }
         if ($user['status'] === 'pending') {
             if (!RateLimit::exceeded("register-mail:$email", 3, 3600)) {
                 RateLimit::hit("register-mail:$email");
                 Users::sendConfirm((int) $user['id'], $user['name'], $email);
             }
-            return Response::view('check-mail', ['title' => 'E-Mail bestätigen', 'email' => $email]);
+            return Response::view('check-mail', ['title' => t('E-Mail bestätigen'), 'email' => $email]);
         }
         if ($user['totp_secret'] !== null) {
             $token = Token::create((int) $user['id'], 'mfa', self::MFA_SECONDS, $remember ? 'remember' : null);
@@ -130,7 +130,7 @@ final class Auth
 
     private static function mfaForm(?string $error = null): Response
     {
-        return Response::view('mfa', ['title' => 'Code eingeben', 'error' => $error, 'next' => self::next()], $error ? 422 : 200);
+        return Response::view('mfa', ['title' => t('Code eingeben'), 'error' => $error, 'next' => self::next()], $error ? 422 : 200);
     }
 
     public static function mfa(): Response
@@ -138,14 +138,14 @@ final class Auth
         $token = Http::cookie('mfa');
         $user = Token::find($token, 'mfa');
         if (!$user || $user['status'] !== 'active') {
-            return self::loginForm('Das hat zu lange gedauert. Bitte melde dich noch einmal an.');
+            return self::loginForm(t('Das hat zu lange gedauert. Bitte melde dich noch einmal an.'));
         }
         RateLimit::guard('mfa:' . $user['id'], 8, 900);
         if (!Totp::verifyUser($user, Http::post('code'))) {
-            return self::mfaForm('Der Code stimmt nicht oder wurde schon benutzt. Warte auf den nächsten.');
+            return self::mfaForm(t('Der Code stimmt nicht oder wurde schon benutzt. Warte auf den nächsten.'));
         }
         if (!Token::consume($token, 'mfa')) {
-            return self::loginForm('Bitte melde dich noch einmal an.');
+            return self::loginForm(t('Bitte melde dich noch einmal an.'));
         }
         RateLimit::clear('mfa:' . $user['id']);
         Http::setCookie('mfa', '', 1);
@@ -161,7 +161,7 @@ final class Auth
 
     public static function forgotForm(): Response
     {
-        return Response::view('forgot', ['title' => 'Passwort vergessen']);
+        return Response::view('forgot', ['title' => t('Passwort vergessen')]);
     }
 
     public static function forgot(): Response
@@ -172,7 +172,7 @@ final class Auth
             RateLimit::hit("reset-mail:$email");
             Users::requestReset($email);
         }
-        return Response::message('Schau in dein Postfach', 'Gibt es zu dieser Adresse ein Konto, ist der Link für ein neues Passwort unterwegs. Er gilt eine Stunde.', ['Zur Anmeldung', '/anmelden']);
+        return Response::message(t('Schau in dein Postfach'), t('Gibt es zu dieser Adresse ein Konto, ist der Link für ein neues Passwort unterwegs. Er gilt eine Stunde.'), [t('Zur Anmeldung'), '/anmelden']);
     }
 
     public static function resetForm(?string $error = null): Response
@@ -180,9 +180,9 @@ final class Auth
         $token = Http::method() === 'POST' ? Http::post('token') : Http::query('token');
         $user = Token::find($token, 'reset');
         if (!$user || $user['status'] !== 'active') {
-            return Response::message('Link nicht mehr gültig', 'Der Link ist abgelaufen oder wurde schon benutzt. Fordere einfach einen neuen an.', ['Neuen Link anfordern', '/passwort-vergessen'], 410);
+            return Response::message(t('Link nicht mehr gültig'), t('Der Link ist abgelaufen oder wurde schon benutzt. Fordere einfach einen neuen an.'), [t('Neuen Link anfordern'), '/passwort-vergessen'], 410);
         }
-        return Response::view('reset', ['title' => 'Neues Passwort', 'token' => $token, 'user' => $user, 'error' => $error], $error ? 422 : 200);
+        return Response::view('reset', ['title' => t('Neues Passwort'), 'token' => $token, 'user' => $user, 'error' => $error], $error ? 422 : 200);
     }
 
     public static function reset(): Response
@@ -202,7 +202,7 @@ final class Auth
         Session::destroyAll((int) $user['id']);
         RateLimit::clear("login-acc:{$user['email']}");
         RateLimit::clear("login:{$user['email']}:" . Http::ipHash());
-        return Response::message('Passwort geändert', 'Alle Geräte wurden abgemeldet. Melde dich jetzt mit dem neuen Passwort an.', ['Zur Anmeldung', '/anmelden']);
+        return Response::message(t('Passwort geändert'), t('Alle Geräte wurden abgemeldet. Melde dich jetzt mit dem neuen Passwort an.'), [t('Zur Anmeldung'), '/anmelden']);
     }
 
     public static function emailForm(): Response
@@ -210,7 +210,7 @@ final class Auth
         $token = Http::query('token');
         $user = Token::find($token, 'email');
         return $user
-            ? Response::view('confirm-email', ['title' => 'Neue E-Mail-Adresse', 'token' => $token, 'email' => $user['token_data']])
+            ? Response::view('confirm-email', ['title' => t('Neue E-Mail-Adresse'), 'token' => $token, 'email' => $user['token_data']])
             : self::emailFailed();
     }
 
@@ -221,12 +221,12 @@ final class Auth
         if (!$user || !Users::confirmEmailChange($user, $token)) {
             return self::emailFailed();
         }
-        return Response::message('Adresse geändert', "Ab jetzt meldest du dich mit {$user['token_data']} an.", ['Zum Konto', '/konto']);
+        return Response::message(t('Adresse geändert'), t('Ab jetzt meldest du dich mit {email} an.', ['email' => $user['token_data']]), [t('Zum Konto'), '/konto']);
     }
 
     private static function emailFailed(): Response
     {
-        return Response::message('Link nicht mehr gültig', 'Deine bisherige Adresse gilt weiter. Du kannst die Änderung im Konto neu anstoßen.', ['Zum Konto', '/konto'], 410);
+        return Response::message(t('Link nicht mehr gültig'), t('Deine bisherige Adresse gilt weiter. Du kannst die Änderung im Konto neu anstoßen.'), [t('Zum Konto'), '/konto'], 410);
     }
 
     // Ziel nach der Anmeldung: nur Pfade dieser Seite

@@ -120,6 +120,7 @@ final class Session
         };
         $browser = $pick(['Edg/' => 'Edge', 'OPR/' => 'Opera', 'Firefox/' => 'Firefox', 'FxiOS' => 'Firefox', 'CriOS' => 'Chrome', 'Chrome/' => 'Chrome', 'Safari/' => 'Safari']);
         $system = $pick(['iPhone' => 'iPhone', 'iPad' => 'iPad', 'Android' => 'Android', 'Windows' => 'Windows', 'Mac OS' => 'Mac', 'CrOS' => 'ChromeOS', 'Linux' => 'Linux']);
-        return implode(' auf ', array_filter([$browser ?: 'Unbekannter Browser', $system]));
+        $browser = $browser ?: t('Unbekannter Browser');
+        return $system ? t('{browser} auf {system}', ['browser' => $browser, 'system' => $system]) : $browser;
     }
 }

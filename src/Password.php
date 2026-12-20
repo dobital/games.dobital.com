@@ -52,10 +52,10 @@ final class Password
     public static function problem(string $password, array $context = []): ?string
     {
         if ((int) preg_match_all('/./us', $password) < self::MIN) {
-            return 'Das Passwort braucht mindestens ' . self::MIN . ' Zeichen.';
+            return t('Das Passwort braucht mindestens {n} Zeichen.', ['n' => self::MIN]);
         }
         if (strlen($password) > self::MAX_BYTES) {
-            return 'Das Passwort ist zu lang (höchstens ' . self::MAX_BYTES . ' Zeichen).';
+            return t('Das Passwort ist zu lang (höchstens {n} Zeichen).', ['n' => self::MAX_BYTES]);
         }
         $lower = strtolower($password);
         $tooSimple = in_array($lower, self::COMMON, true) || count(array_unique(str_split($lower))) < 4;
@@ -63,6 +63,6 @@ final class Password
             $word = strtolower(explode('@', $word)[0]);
             $tooSimple = $tooSimple || (strlen($word) >= 4 && str_contains($lower, $word) && strlen($lower) - strlen($word) < 6);
         }
-        return $tooSimple ? 'Dieses Passwort ist zu leicht zu erraten. Nimm zum Beispiel drei oder vier zufällige Wörter.' : null;
+        return $tooSimple ? t('Dieses Passwort ist zu leicht zu erraten. Nimm zum Beispiel drei oder vier zufällige Wörter.') : null;
     }
 }

@@ -16,7 +16,7 @@ final class Admin
             throw new HttpError(404); // Nicht verraten, dass es hier etwas gibt
         }
         if (!Session::isAdmin()) {
-            throw new HttpError(403, 'Die Verwaltung braucht die Zwei-Faktor-Anmeldung. Richte sie in deinem Konto ein und melde dich damit an.');
+            throw new HttpError(403, t('Die Verwaltung braucht die Zwei-Faktor-Anmeldung. Richte sie in deinem Konto ein und melde dich damit an.'));
         }
         return $u;
     }

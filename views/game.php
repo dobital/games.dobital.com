@@ -1,45 +1,45 @@
 <?php
-use Portal\View;
+use Portal\{Games, View};
 $me = $user['name'] ?? null;
 ?>
 <section class="hero game-hero">
   <svg class="ring" viewBox="0 0 1200 520" aria-hidden="true" preserveAspectRatio="xMidYMid slice"><ellipse cx="960" cy="270" rx="520" ry="120" transform="rotate(-17 960 270)"/></svg>
   <div class="wrap two">
     <div>
-      <p class="genre"><?= e($game['genre']) ?></p>
+      <p class="genre"><?= e(Games::text($game, 'genre')) ?></p>
       <h1><?= e($game['title']) ?></h1>
-      <p><?= e($game['description']) ?></p>
-      <?php if ($game['installed']): ?><p><a class="btn big" href="/play/<?= e($game['slug']) ?>/">Spielen</a></p><?php else: ?><p class="soon">Bald spielbar</p><?php endif ?>
+      <p><?= e(Games::text($game, 'description')) ?></p>
+      <?php if ($game['installed']): ?><p><a class="btn big" href="/play/<?= e($game['slug']) ?>/"><?= e(t('Spielen')) ?></a></p><?php else: ?><p class="soon"><?= e(t('Bald spielbar')) ?></p><?php endif ?>
     </div>
-    <div class="screen"><img src="/assets/games/<?= e($game['slug']) ?>.webp" alt="Bild aus <?= e($game['title']) ?>" width="1140" height="642"></div>
+    <div class="screen"><img src="/assets/games/<?= e($game['slug']) ?>.webp" alt="<?= e(t('Bild aus {game}', ['game' => $game['title']])) ?>" width="1140" height="642"></div>
   </div>
 </section>
 <section class="wrap boards">
   <div class="scoreboard">
-    <h2>Alle Zeiten</h2>
-    <?= View::render('board', ['entries' => $top, 'game' => $game, 'me' => $me, 'empty' => 'Hier steht noch niemand. Der erste Platz ist frei.']) ?>
+    <h2><?= e(t('Alle Zeiten')) ?></h2>
+    <?= View::render('board', ['entries' => $top, 'game' => $game, 'me' => $me, 'empty' => t('Hier steht noch niemand. Der erste Platz ist frei.')]) ?>
   </div>
   <div class="scoreboard">
-    <h2>Letzte 24 Stunden</h2>
-    <?= View::render('board', ['entries' => $day, 'game' => $game, 'me' => $me, 'empty' => 'Noch keine Punkte.']) ?>
+    <h2><?= e(t('Letzte 24 Stunden')) ?></h2>
+    <?= View::render('board', ['entries' => $day, 'game' => $game, 'me' => $me, 'empty' => t('Noch keine Punkte.')]) ?>
   </div>
   <?php if ($continued): ?>
   <div class="scoreboard">
-    <h2>Mit Speicherpunkten</h2>
+    <h2><?= e(t('Mit Speicherpunkten')) ?></h2>
     <?= View::render('board', ['entries' => $continued, 'game' => $game, 'me' => $me, 'empty' => '']) ?>
   </div>
   <?php endif ?>
 </section>
 <section class="wrap facts">
-    <h2>Gut zu wissen</h2>
+    <h2><?= e(t('Gut zu wissen')) ?></h2>
     <ul>
-      <?php foreach ($game['facts'] as $f): ?><li><?= e($f) ?></li><?php endforeach ?>
-      <li>In „Alle Zeiten“ zählt das beste Ergebnis jedes angemeldeten Spielers.</li>
-      <?php if (!empty($game['saves'])): ?><li>Ergebnisse mit geladenem Speicherpunkt stehen in einer eigenen Liste.</li><?php endif ?>
+      <?php foreach (Games::text($game, 'facts') as $f): ?><li><?= e($f) ?></li><?php endforeach ?>
+      <li><?= e(t('In „Alle Zeiten“ zählt das beste Ergebnis jedes angemeldeten Spielers.')) ?></li>
+      <?php if (!empty($game['saves'])): ?><li><?= e(t('Ergebnisse mit geladenem Speicherpunkt stehen in einer eigenen Liste.')) ?></li><?php endif ?>
     </ul>
     <?php if ($game['exclusive']): ?>
-      <h3>Exklusive Level</h3>
-      <ul><?php foreach ($game['exclusive'] as $t): ?><li><?= e($t) ?><?= $user ? '' : ' (mit Konto)' ?></li><?php endforeach ?></ul>
+      <h3><?= e(t('Exklusive Level')) ?></h3>
+      <ul><?php foreach ($game['exclusive'] as $title): ?><li><?= e(Games::label($title)) ?><?= $user ? '' : ' ' . e(t('(mit Konto)')) ?></li><?php endforeach ?></ul>
     <?php endif ?>
-    <?php if (!$user): ?><p><a href="/registrieren">Konto anlegen</a>, damit dein Ergebnis stehen bleibt.</p><?php endif ?>
+    <?php if (!$user): ?><p><?= t('{link}Konto anlegen{/link}, damit dein Ergebnis stehen bleibt.', ['link' => '<a href="/registrieren">', '/link' => '</a>']) ?></p><?php endif ?>
 </section>

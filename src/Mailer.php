@@ -17,25 +17,31 @@ final class Mailer
             if (is_array($b)) {
                 $text[] = $b['button'] . ":\n" . $b['url'];
                 $html .= '<p style="margin:24px 0"><a href="' . e($b['url']) . '" style="background:#ffc629;color:#0b1f3a;padding:13px 22px;border-radius:8px;font-weight:700;text-decoration:none;display:inline-block">' . e($b['button']) . '</a></p>'
-                    . '<p style="font-size:13px;color:#51627a;word-break:break-all">Falls der Knopf nicht geht: ' . e($b['url']) . '</p>';
+                    . '<p style="font-size:13px;color:#51627a;word-break:break-all">' . e(t('Falls der Knopf nicht geht:')) . ' ' . e($b['url']) . '</p>';
             } else {
                 $text[] = $b;
                 $html .= '<p style="margin:0 0 16px">' . nl2br(e($b)) . '</p>';
             }
         }
-        return ['subject' => $subject, 'text' => implode("\n\n", $text), 'html' => self::frame($html)];
+        return ['subject' => $subject, 'text' => implode("\n\n", $text) . self::textFooter(), 'html' => self::frame($html)];
+    }
+
+    // Fuß des Textteils, in der Sprache der E-Mail
+    public static function textFooter(): string
+    {
+        return "\n\n-- \nDobital Games\n" . Config::url() . "\n" . t('Impressum') . ': ' . Config::get('imprint_url') . "\n";
     }
 
     // Gemeinsamer Rahmen; $footer ist fertiges HTML
     public static function frame(string $html, string $footer = ''): string
     {
         $imprint = e((string) Config::get('imprint_url'));
-        return '<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"></head>'
+        return '<!doctype html><html lang="' . Lang::current() . '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"></head>'
             . '<body style="margin:0;background:#e9f2fb;color:#0b1f3a;font:16px/1.55 \'Segoe UI\',system-ui,sans-serif">'
             . '<div style="max-width:580px;margin:0 auto;padding:28px 16px">'
             . '<p style="margin:0 0 14px;font-weight:800;font-size:18px;color:#0062c4">Dobital Games</p>'
             . '<div style="background:#fff;border-radius:12px;padding:26px">' . $html . '</div>'
-            . '<div style="font-size:13px;color:#51627a;padding:16px 4px">' . $footer . '<p style="margin:0">Dobital Games · <a href="' . $imprint . '" style="color:#51627a">Impressum</a></p></div>'
+            . '<div style="font-size:13px;color:#51627a;padding:16px 4px">' . $footer . '<p style="margin:0">Dobital Games · <a href="' . $imprint . '" style="color:#51627a">' . e(t('Impressum')) . '</a></p></div>'
             . '</div></body></html>';
     }
 
@@ -62,7 +68,7 @@ final class Mailer
         }
         $headers = ($mail['headers'] ?? []) + $headers;
         $body = '';
-        foreach (['text/plain' => $mail['text'] . "\n\n-- \nDobital Games\n" . Config::url() . "\nImpressum: " . Config::get('imprint_url') . "\n", 'text/html' => $mail['html']] as $type => $part) {
+        foreach (['text/plain' => $mail['text'], 'text/html' => $mail['html']] as $type => $part) {
             $body .= "--$boundary\r\nContent-Type: $type; charset=utf-8\r\nContent-Transfer-Encoding: base64\r\n\r\n" . chunk_split(base64_encode($part)) . "\r\n";
         }
         $body .= "--$boundary--\r\n";
