@@ -7,7 +7,7 @@ putenv('PORTAL_CONFIG=' . __DIR__ . '/config.php');
 require __DIR__ . '/../src/bootstrap.php';
 require __DIR__ . '/Client.php';
 
-use Portal\{Cleanup, Config, Crypto, Db, Lang, Markup, Newsletter, Password, PlayerName, Session, Totp, Users, View};
+use Portal\{Cleanup, Config, Crypto, Db, Invites, Lang, Markup, Newsletter, Password, PlayerName, Session, Totp, Users, View};
 
 $base = (string) Config::get('base_url');
 $port = parse_url($base, PHP_URL_PORT);
@@ -456,6 +456,23 @@ ok('Verwaltung zeigt den Spieler', str_contains($chef->get('/admin/einladungen')
 
 $link = $invite('tester@example.com');
 $id = Db::value("SELECT id FROM invites WHERE email = 'tester@example.com'");
+// Ein angemeldeter Spieler ohne Admin-Rolle ($g) kommt an nichts davon heran: Die Seiten gibt es für ihn nicht
+$before = [(int) Db::value('SELECT COUNT(*) FROM invites'), (string) Db::value('SELECT token_hash FROM invites WHERE id = ?', [$id])];
+preg_match('/name="csrf" value="([0-9a-f]+)"/', $g->get('/konto')->body, $t);
+ok('Spieler ohne Admin-Rolle: Seite unsichtbar', $g->get('/admin/einladungen')->status === 404);
+ok('Spieler ohne Admin-Rolle: kann nicht einladen', $g->post('/admin/einladungen', ['csrf' => $t[1], 'action' => 'einladen', 'email' => 'freund@example.com', 'lang' => 'de'])->status === 404);
+ok('Spieler ohne Admin-Rolle: kann nicht umschalten', $g->post('/admin/einladungen', ['csrf' => $t[1], 'action' => 'schliessen'])->status === 404 && Invites::open());
+ok('Spieler ohne Admin-Rolle: kann nicht erneut schicken oder zurückziehen', $g->post("/admin/einladungen/$id", ['csrf' => $t[1], 'action' => 'erneut'])->status === 404
+    && $g->post("/admin/einladungen/$id", ['csrf' => $t[1], 'action' => 'zurueckziehen'])->status === 404);
+ok('Spieler ohne Admin-Rolle: nichts verändert, nichts verschickt', $before === [(int) Db::value('SELECT COUNT(*) FROM invites'), (string) Db::value('SELECT token_hash FROM invites WHERE id = ?', [$id])]
+    && !Users::byEmail('freund@example.com') && !Db::value("SELECT COUNT(*) FROM invites WHERE email = 'freund@example.com'") && mails() === []);
+// Admin-Adresse mit richtigem Passwort, aber ohne den Code aus der App: noch nicht angemeldet
+$chef2 = new Client($base);
+$chef2->submit('/anmelden', '/anmelden', ['email' => 'chef@example.com', 'password' => PW]);
+preg_match('/name="csrf" value="([0-9a-f]+)"/', $chef2->body, $t);
+ok('Admin ohne Zwei-Faktor-Code: Seite gesperrt', str_contains($chef2->body, 'name="code"') && $chef2->get('/admin/einladungen')->location() === '/anmelden?next=%2Fadmin%2Feinladungen', $chef2->location());
+ok('Admin ohne Zwei-Faktor-Code: kann nicht einladen', $chef2->post('/admin/einladungen', ['csrf' => $t[1] ?? '', 'action' => 'einladen', 'email' => 'freund@example.com', 'lang' => 'de'])->status === 303
+    && str_starts_with($chef2->location(), '/anmelden') && !Db::value("SELECT COUNT(*) FROM invites WHERE email = 'freund@example.com'") && mails() === []);
 $chef->submit('/admin/einladungen', "/admin/einladungen/$id", ['action' => 'erneut']);
 $again = linkIn(mails()[0] ?? ['text' => '']);
 ok('erneut schicken: neuer Link, alter ungültig', $again !== '' && $again !== $link && (new Client($base))->get($link)->status === 410);
