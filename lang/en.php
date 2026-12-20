@@ -245,4 +245,7 @@ return [
     'Neue Konten gibt es gerade nur mit Einladung.' => 'New accounts are currently by invitation only.',
     'Du bist eingeladen! Such dir einen Spielnamen und ein Passwort aus, dann kann es losgehen.' => 'You’re invited! Pick a player name and a password, and you’re ready to go.',
     'An diese Adresse kam deine Einladung. Ändern kannst du sie später im Konto.' => 'Your invitation was sent to this address. You can change it later in your account.',
+    // Passwort wiederholen
+    'Neues Passwort wiederholen' => 'Repeat new password',
+    'Die beiden neuen Passwörter stimmen nicht überein.' => 'The two new passwords don’t match.',
 ];

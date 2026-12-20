@@ -5,7 +5,7 @@ namespace Portal;
 
 final class Password
 {
-    public const MIN = 10;
+    public const MIN = 12; // gilt für neue Passwörter; ältere, kürzere bleiben gültig, bis sie jemand ändert
     private const MAX_BYTES = 72; // Grenze von bcrypt, falls dem Webspace Argon2 fehlt
 
     private const COMMON = ['1234567890', '0123456789', '0987654321', '12345678910', '123456789012', 'passwort123', 'passwort1234',

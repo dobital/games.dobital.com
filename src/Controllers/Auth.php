@@ -242,6 +242,9 @@ final class Auth
         if (!$user || $user['status'] !== 'active') {
             return self::resetForm();
         }
+        if (Http::post('password') !== Http::post('password_repeat')) {
+            return self::resetForm(t('Die beiden neuen Passwörter stimmen nicht überein.'));
+        }
         if ($problem = Password::problem(Http::post('password'), [$user['name'], $user['email']])) {
             return self::resetForm($problem);
         }

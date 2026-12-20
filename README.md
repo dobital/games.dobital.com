@@ -84,7 +84,7 @@ Kann ein Spiel speichern und laden, in seiner `game.php` `'saves' => true` setze
 ## Sicherheit
 
 - Registrierung mit Double-Opt-in. Zum Freischalten gehört auch das Passwort, damit niemand mit einer fremden Adresse ein Konto vorbereiten kann. Unbestätigte Konten verschwinden nach 48 Stunden.
-- Passwörter mit Argon2id, Zwei-Faktor-Anmeldung (TOTP) mit Wiederherstellungscodes, für die Verwaltung Pflicht.
+- Passwörter mit mindestens 12 Zeichen, gespeichert mit Argon2id. Zwei-Faktor-Anmeldung (TOTP) mit Wiederherstellungscodes, für die Verwaltung Pflicht.
 - Sitzungen, Einmal-Links und Wiederherstellungscodes stehen nur als Hash in der Datenbank, 2FA-Schlüssel und wartende E-Mails verschlüsselt.
 - Keine Meldung verrät, ob es zu einer E-Mail-Adresse ein Konto gibt.
 - Versuche sind je Konto und je Netz begrenzt. IP-Adressen werden nur als Prüfsumme gespeichert.

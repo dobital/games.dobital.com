@@ -115,9 +115,10 @@ ok('gesperrte Begriffe, auch mit Ziffern', PlayerName::isForbidden('H1TLER') && 
 
 group('Passwortregeln');
 ok('zu kurz', Password::problem('kurz') !== null);
-ok('bekannt', Password::problem('Passwort123') !== null);
+ok('mindestens 12 Zeichen', Password::MIN === 12 && Password::problem('elf zeichen') !== null && Password::problem('zwölfzeichen') === null);
+ok('bekannt', Password::problem('Passwort1234') !== null);
 ok('eintönig', Password::problem('aaaaaaaaaaaa') !== null);
-ok('enthält den Namen', Password::problem('starfox12', ['STARFOX']) !== null && Password::problem('starfox1234', ['STARFOX']) !== null);
+ok('enthält den Namen', Password::problem('starfox12345', ['STARFOX']) !== null && Password::problem('starfox123456789', ['STARFOX']) === null);
 ok('Umlaute zählen als ein Zeichen', Password::problem('äöüäöüäöü') !== null && Password::problem('grüne möwe ü') === null);
 
 group('Registrierung mit Double-Opt-in');
@@ -223,9 +224,14 @@ $orbit = member('ORBIT', 'orbit@example.com');
 $c = new Client($base);
 $c->submit('/passwort-vergessen', '/passwort-vergessen', ['email' => 'orbit@example.com']);
 $mail = mails()[0];
-$c->submit(linkIn($mail), '/passwort-neu', ['token' => tokenIn($mail), 'password' => 'kurz']);
+ok('Feld zum Wiederholen', str_contains($c->get(linkIn($mail))->body, 'name="password_repeat"'));
+$c->submit(linkIn($mail), '/passwort-neu', ['token' => tokenIn($mail), 'password' => 'kurz', 'password_repeat' => 'kurz']);
 ok('schwaches Passwort abgelehnt, Link gilt weiter', $c->status === 422);
+$c->submit(linkIn($mail), '/passwort-neu', ['token' => tokenIn($mail), 'password' => 'neues langes passwort', 'password_repeat' => 'neues langes passwortt']);
+ok('Wiederholung muss passen, Link gilt weiter', $c->status === 422 && str_contains($c->body, 'stimmen nicht überein'));
 $c->submit(linkIn($mail), '/passwort-neu', ['token' => tokenIn($mail), 'password' => 'neues langes passwort']);
+ok('Wiederholung ist Pflicht', $c->status === 422);
+$c->submit(linkIn($mail), '/passwort-neu', ['token' => tokenIn($mail), 'password' => 'neues langes passwort', 'password_repeat' => 'neues langes passwort']);
 ok('neues Passwort gesetzt', $c->status === 200);
 ok('alle Geräte abgemeldet', $orbit->get('/konto')->status === 303);
 ok('Hinweis per E-Mail', (mails()[0]['subject'] ?? '') === 'Dein Passwort wurde geändert');
@@ -234,9 +240,16 @@ $orbit->submit('/anmelden', '/anmelden', ['email' => 'orbit@example.com', 'passw
 ok('altes Passwort geht nicht mehr', $orbit->status === 422);
 $orbit->submit('/anmelden', '/anmelden', ['email' => 'orbit@example.com', 'password' => 'neues langes passwort']);
 $other = (new Client($base))->submit('/anmelden', '/anmelden', ['email' => 'orbit@example.com', 'password' => 'neues langes passwort']);
-$orbit->submit('/konto', '/konto/passwort', ['current' => 'falsch', 'password' => PW . '!']);
+ok('Feld zum Wiederholen', str_contains($orbit->get('/konto')->body, 'name="password_repeat"'));
+$orbit->submit('/konto', '/konto/passwort', ['current' => 'falsch', 'password' => PW . '!', 'password_repeat' => PW . '!']);
 ok('Ändern braucht das aktuelle Passwort', $orbit->status === 422);
+$orbit->submit('/konto', '/konto/passwort', ['current' => 'neues langes passwort', 'password' => PW . '!', 'password_repeat' => PW . '?']);
+ok('Wiederholung muss passen', $orbit->status === 422 && str_contains($orbit->body, 'stimmen nicht überein'));
 $orbit->submit('/konto', '/konto/passwort', ['current' => 'neues langes passwort', 'password' => PW . '!']);
+ok('Wiederholung ist Pflicht', $orbit->status === 422);
+$orbit->submit('/konto', '/konto/passwort', ['current' => 'neues langes passwort', 'password' => 'elf zeichen', 'password_repeat' => 'elf zeichen']);
+ok('auch beim Ändern mindestens 12 Zeichen', $orbit->status === 422 && str_contains($orbit->body, 'mindestens 12 Zeichen'));
+$orbit->submit('/konto', '/konto/passwort', ['current' => 'neues langes passwort', 'password' => PW . '!', 'password_repeat' => PW . '!']);
 ok('geändert, dieses Gerät bleibt angemeldet, andere nicht', $orbit->get('/konto')->status === 200 && $other->get('/konto')->status === 303);
 mails();
 

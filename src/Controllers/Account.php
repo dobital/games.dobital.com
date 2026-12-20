@@ -50,6 +50,10 @@ final class Account
     public static function password(): Response
     {
         $u = self::user();
+        // Zuerst die Wiederholung: Ein Tippfehler soll keinen der begrenzten Versuche fürs aktuelle Passwort kosten
+        if (Http::post('password') !== Http::post('password_repeat')) {
+            return self::show('passwort', t('Die beiden neuen Passwörter stimmen nicht überein.'));
+        }
         if ($fail = self::confirmed('passwort')) {
             return $fail;
         }

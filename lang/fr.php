@@ -245,4 +245,7 @@ return [
     'Neue Konten gibt es gerade nur mit Einladung.' => 'Pour l’instant, les nouveaux comptes sont uniquement sur invitation.',
     'Du bist eingeladen! Such dir einen Spielnamen und ein Passwort aus, dann kann es losgehen.' => 'Tu es invité ! Choisis un nom de joueur et un mot de passe, et c’est parti.',
     'An diese Adresse kam deine Einladung. Ändern kannst du sie später im Konto.' => 'Ton invitation a été envoyée à cette adresse. Tu pourras la changer plus tard dans ton compte.',
+    // Passwort wiederholen
+    'Neues Passwort wiederholen' => 'Répète le nouveau mot de passe',
+    'Die beiden neuen Passwörter stimmen nicht überein.' => 'Les deux nouveaux mots de passe ne correspondent pas.',
 ];

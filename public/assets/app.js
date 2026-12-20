@@ -80,6 +80,15 @@ if (greeting) {
   greeting.dataset.ready = '';
 }
 
+// Passwort wiederholen: Abweichung schon beim Tippen melden, dann hält der Browser das Formular an.
+// Der Server prüft trotzdem.
+for (const repeat of document.querySelectorAll('[data-match]')) {
+  const first = document.getElementById(repeat.dataset.match);
+  const check = () => repeat.setCustomValidity(repeat.value !== '' && repeat.value !== first.value ? repeat.dataset.mismatch : '');
+  first.addEventListener('input', check);
+  repeat.addEventListener('input', check);
+}
+
 // Passwort anzeigen: Auge, bei sichtbarem Passwort durchgestrichen
 const eye = (slash) => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>${slash ? '<path d="M4 3l16 18"/>' : ''}</svg>`;
 for (const input of document.querySelectorAll('[data-reveal]')) {

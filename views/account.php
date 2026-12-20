@@ -68,7 +68,8 @@ $current = fn (string $id): string => '<div class="field"><label for="cur-' . $i
       <?= $fail('passwort') ?>
       <form method="post" action="/konto/passwort">
         <?= Csrf::field() . $current('pw') ?>
-        <div class="field"><label for="new-pw"><?= e(t('Neues Passwort')) ?></label><input id="new-pw" name="password" type="password" maxlength="72" autocomplete="new-password" required data-reveal><p class="hint"><?= e(t('Mindestens {n} Zeichen.', ['n' => Password::MIN])) ?></p></div>
+        <div class="field"><label for="new-pw"><?= e(t('Neues Passwort')) ?></label><input id="new-pw" name="password" type="password" minlength="<?= Password::MIN ?>" maxlength="72" autocomplete="new-password" required data-reveal><p class="hint"><?= e(t('Mindestens {n} Zeichen.', ['n' => Password::MIN])) ?></p></div>
+        <div class="field"><label for="new-pw2"><?= e(t('Neues Passwort wiederholen')) ?></label><input id="new-pw2" name="password_repeat" type="password" maxlength="72" autocomplete="new-password" required data-reveal data-match="new-pw" data-mismatch="<?= e(t('Die beiden neuen Passwörter stimmen nicht überein.')) ?>"></div>
         <button class="btn plain"><?= e(t('Passwort ändern')) ?></button>
       </form>
     </details>
