@@ -173,7 +173,7 @@ return [
     'Schau in dein Postfach' => 'Consulte ta boîte mail',
     'Schon ein Konto?' => 'Déjà un compte ?',
     'Selbst entwickelte Browser-Spiele. Kostenlos, ohne Werbung, ohne Installation.' => 'Des jeux faits maison, dans le navigateur. Gratuits, sans publicité, sans installation.',
-    'Selbst gebaute Spiele, direkt im Browser.' => 'Des jeux faits maison, directement dans ton navigateur.',
+    'Kostenlose Browserspiele' => 'Jeux gratuits dans le navigateur',
     'Sicherheit' => 'Sécurité',
     'So stehst du in allen Bestenlisten. Der Name lässt sich später nicht mehr ändern.' => 'C’est ainsi que tu apparais dans tous les classements. Le nom ne pourra plus être changé.',
     'Speicherpunkte' => 'Points de sauvegarde',

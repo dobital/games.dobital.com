@@ -11,7 +11,7 @@ $hello = t('Hallo, {name}');
       <?php [$before, $after] = explode('{name}', $hello) + [1 => '']; ?>
       <p class="greeting" data-greeting data-name="<?= e($user['name']) ?>" data-hello="<?= e($hello) ?>" data-morning="<?= e(t('Guten Morgen, {name}')) ?>" data-evening="<?= e(t('Guten Abend, {name}')) ?>"><?= e($before) ?><span class="arcade"><?= e($user['name']) ?></span><?= e($after) ?></p>
     <?php endif ?>
-    <h1><?= e(t('Selbst gebaute Spiele, direkt im Browser.')) ?></h1>
+    <h1><?= e(t('Kostenlose Browserspiele')) ?></h1>
     <p><?= e(t('Kein Download, keine Werbung. Einfach losspielen, am Rechner oder auf dem Handy.')) ?></p>
   </div>
 </section>

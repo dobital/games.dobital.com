@@ -173,7 +173,7 @@ return [
     'Schau in dein Postfach' => 'Check your inbox',
     'Schon ein Konto?' => 'Already have an account?',
     'Selbst entwickelte Browser-Spiele. Kostenlos, ohne Werbung, ohne Installation.' => 'Home-made browser games. Free, no ads, no installation.',
-    'Selbst gebaute Spiele, direkt im Browser.' => 'Home-made games, right in your browser.',
+    'Kostenlose Browserspiele' => 'Free browser games',
     'Sicherheit' => 'Security',
     'So stehst du in allen Bestenlisten. Der Name lässt sich später nicht mehr ändern.' => 'This is how you’ll appear on every leaderboard. The name can’t be changed later.',
     'Speicherpunkte' => 'Save points',
