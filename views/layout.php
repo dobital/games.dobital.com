@@ -19,7 +19,7 @@ $asset = fn (string $file): string => "/assets/$file?v=" . filemtime(PORTAL_ROOT
   <script src="<?= $asset('app.js') ?>" defer></script>
 </head>
 <body data-show-password="<?= e(t('Passwort anzeigen')) ?>" data-hide-password="<?= e(t('Passwort verbergen')) ?>">
-<a class="skip" href="#inhalt"><?= e(t('Zum Inhalt')) ?></a>
+<a class="skip" href="#content"><?= e(t('Zum Inhalt')) ?></a>
 <header class="top">
   <div class="wrap">
     <a class="brand" href="/"><img src="/assets/dobital.png" alt="Dobital" width="171" height="24"><span>Games</span></a>
@@ -35,20 +35,20 @@ $asset = fn (string $file): string => "/assets/$file?v=" . filemtime(PORTAL_ROOT
       <button class="icon" type="button" data-theme-toggle data-to-dark="<?= e(t('Dunkles Design')) ?>" data-to-light="<?= e(t('Helles Design')) ?>" hidden><?= Icons::svg('moon', 'to-dark') . Icons::svg('sun', 'to-light') ?></button>
       <?php if ($user): ?>
         <?php if (Session::isAdmin()): ?><a class="icon" href="/admin" title="<?= e(t('Verwaltung')) ?>" aria-label="<?= e(t('Verwaltung')) ?>"><?= Icons::svg('gear') ?></a><?php endif ?>
-        <a class="icon" href="/konto" title="<?= e(t('Dein Konto: {name}', ['name' => $user['name']])) ?>" aria-label="<?= e(t('Dein Konto: {name}', ['name' => $user['name']])) ?>"><?= Icons::svg('user') ?></a>
-        <form method="post" action="/abmelden"><?= Csrf::field() ?><button class="icon" title="<?= e(t('Abmelden')) ?>" aria-label="<?= e(t('Abmelden')) ?>"><?= Icons::svg('logout') ?></button></form>
+        <a class="icon" href="/account" title="<?= e(t('Dein Konto: {name}', ['name' => $user['name']])) ?>" aria-label="<?= e(t('Dein Konto: {name}', ['name' => $user['name']])) ?>"><?= Icons::svg('user') ?></a>
+        <form method="post" action="/logout"><?= Csrf::field() ?><button class="icon" title="<?= e(t('Abmelden')) ?>" aria-label="<?= e(t('Abmelden')) ?>"><?= Icons::svg('logout') ?></button></form>
       <?php else: ?>
-        <a class="icon" href="/anmelden" title="<?= e(t('Anmelden')) ?>" aria-label="<?= e(t('Anmelden')) ?>"><?= Icons::svg('login') ?></a>
-        <?php if (Portal\Invites::open()): ?><a class="btn small" href="/registrieren"><?= e(t('Konto anlegen')) ?></a><?php endif ?>
+        <a class="icon" href="/login" title="<?= e(t('Anmelden')) ?>" aria-label="<?= e(t('Anmelden')) ?>"><?= Icons::svg('login') ?></a>
+        <?php if (Portal\Invites::open()): ?><a class="btn small" href="/register"><?= e(t('Konto anlegen')) ?></a><?php endif ?>
       <?php endif ?>
     </nav>
   </div>
 </header>
-<main id="inhalt"><?= $content ?></main>
+<main id="content"><?= $content ?></main>
 <footer class="bottom">
   <div class="wrap">
     <p><?= e(t('Spiele von')) ?> <a href="https://dobital.com">Dobital</a></p>
-    <p><a href="<?= e(Config::get('imprint_url')) ?>"><?= e(t('Impressum')) ?></a> <a href="/datenschutz"><?= e(t('Datenschutz')) ?></a></p>
+    <p><a href="<?= e(Config::get('imprint_url')) ?>"><?= e(t('Impressum')) ?></a> <a href="/privacy"><?= e(t('Datenschutz')) ?></a></p>
   </div>
 </footer>
 </body>

@@ -12,7 +12,7 @@ final class Config
     private static function load(): array
     {
         if (self::$data === null) {
-            // PORTAL_CONFIG: andere Konfigurationsdatei, z. B. für Tests
+            // PORTAL_CONFIG: a different config file, e.g. for tests
             $file = getenv('PORTAL_CONFIG') ?: PORTAL_ROOT . '/config/config.php';
             if (!is_file($file)) {
                 throw new RuntimeException('config/config.php fehlt (Vorlage: config/config.sample.php)');
@@ -29,14 +29,14 @@ final class Config
                 'cron_key' => '',
                 'admin_emails' => [],
                 'imprint_url' => 'https://dobital.com/impressum.html',
-                'game_time_scale' => 1.0, // nur für Tests: gemessene Spielzeit × Faktor
+                'game_time_scale' => 1.0, // tests only: measured play time × factor
                 'runs_per_hour' => 30,
             ];
         }
         return self::$data;
     }
 
-    // Punkt trennt Ebenen: Config::get('mail.from')
+    // A dot separates levels: Config::get('mail.from')
     public static function get(string $path, mixed $default = null): mixed
     {
         $value = self::load();

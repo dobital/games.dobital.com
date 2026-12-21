@@ -1,5 +1,5 @@
--- Einladungen aus der Verwaltung, der Link nur als Hash. Beim Annehmen werden Adresse und Nachricht geleert,
--- übrig bleibt der Vermerk am Konto. Ungenutzte Einladungen löscht Cleanup.
+-- Invitations from the admin area, the link stored only as a hash. On acceptance, address and message
+-- are cleared, leaving only the note on the account. Cleanup deletes unused invitations.
 CREATE TABLE IF NOT EXISTS invites (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   email VARCHAR(190) NULL,

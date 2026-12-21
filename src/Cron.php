@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace Portal;
 
-// Alle paar Minuten: wartende E-Mails verschicken und aufräumen
+// Every few minutes: send pending emails and clean up
 final class Cron
 {
     public static function run(): string

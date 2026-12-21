@@ -3,10 +3,10 @@ declare(strict_types=1);
 
 namespace Portal;
 
-// Einmal-Token (E-Mail-Links, Zwischenschritt der Zwei-Faktor-Anmeldung)
+// One-time tokens (email links, intermediate step of two-factor login)
 final class Token
 {
-    // Ein neues Token macht ältere mit demselben Zweck ungültig
+    // A new token invalidates older ones with the same purpose
     public static function create(int $userId, string $purpose, int $seconds, ?string $data = null): string
     {
         $token = Crypto::token();
@@ -16,7 +16,7 @@ final class Token
         return $token;
     }
 
-    // Token samt Konto, ohne es zu verbrauchen
+    // Token together with the account, without using it up
     public static function find(string $token, string $purpose): ?array
     {
         if (!preg_match('/^[0-9a-f]{64}$/', $token)) {
@@ -26,7 +26,7 @@ final class Token
             WHERE t.token_hash = ? AND t.purpose = ? AND t.expires_at > ?', [Crypto::hash($token), $purpose, Db::time()]);
     }
 
-    // Verbraucht das Token; nur ein Aufruf kann gewinnen
+    // Uses up the token; only one call can win
     public static function consume(string $token, string $purpose): bool
     {
         return Db::run('DELETE FROM tokens WHERE token_hash = ? AND purpose = ?', [Crypto::hash($token), $purpose])->rowCount() === 1;

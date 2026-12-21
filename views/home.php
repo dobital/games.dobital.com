@@ -18,9 +18,9 @@ $hello = t('Hallo, {name}');
 <section class="wrap shelf" aria-label="<?= e(t('Spiele')) ?>">
   <?php foreach ($games as $slug => $g): ?>
     <article class="cabinet">
-      <a class="screen" href="/spiele/<?= e($slug) ?>"><img src="/assets/games/<?= e($slug) ?>.webp" alt="<?= e(t('Bild aus {game}', ['game' => $g['title']])) ?>" width="1140" height="642"></a>
+      <a class="screen" href="/games/<?= e($slug) ?>"><img src="/assets/games/<?= e($slug) ?>.webp" alt="<?= e(t('Bild aus {game}', ['game' => $g['title']])) ?>" width="1140" height="642"></a>
       <div class="info">
-        <h2><a href="/spiele/<?= e($slug) ?>"><?= e($g['title']) ?></a></h2>
+        <h2><a href="/games/<?= e($slug) ?>"><?= e($g['title']) ?></a></h2>
         <p><?= e(Games::text($g, 'tagline')) ?></p>
         <?php if ($g['installed']): ?><a class="btn" href="/play/<?= e($slug) ?>/"><?= e(t('Spielen')) ?></a><?php else: ?><span class="soon"><?= e(t('Bald spielbar')) ?></span><?php endif ?>
       </div>
@@ -36,7 +36,7 @@ $hello = t('Hallo, {name}');
   <div>
     <h2><?= e(t('Spielen geht ohne Konto. Mit Konto bleibt dein Name stehen.')) ?></h2>
     <p><?= e(t('Als Gast siehst du dein Ergebnis einen Tag lang in der Bestenliste. Mit Konto zählt es dauerhaft.')) ?></p>
-    <?php if (Portal\Invites::open()): ?><p><a class="btn" href="/registrieren"><?= e(t('Konto anlegen')) ?></a></p>
+    <?php if (Portal\Invites::open()): ?><p><a class="btn" href="/register"><?= e(t('Konto anlegen')) ?></a></p>
     <?php else: ?><p class="hint"><?= e(t('Neue Konten gibt es gerade nur mit Einladung.')) ?></p><?php endif ?>
   </div>
   <ul class="perks">

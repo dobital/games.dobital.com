@@ -1,5 +1,5 @@
 <?php
-// Winziges Spiel nur für die Tests: drei Level, 100 Punkte je Treffer
+// Tiny game for the tests only: three levels, 100 points per hit
 return [
     'title' => 'Testspiel',
     'prefix' => 'ts',

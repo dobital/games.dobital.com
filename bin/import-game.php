@@ -1,8 +1,8 @@
 <?php
-// Übernimmt den fertigen Build eines Spiels ins Portal:
+// Imports a game's finished build into the portal:
 //   php bin/import-game.php chroma-chute ../chroma-chute/dist
-// Die spielbaren Dateien landen in public/play/<kürzel>, Prüfregeln und Spieldaten in games/<kürzel>.
-// Die PHP-API des Spiels selbst wird nicht übernommen, ihre Aufgabe hat src/GameApi.php.
+// Playable files go to public/play/<slug>, validation rules and game data to games/<slug>.
+// The game's own PHP API is not imported; src/GameApi.php does its job.
 declare(strict_types=1);
 
 require __DIR__ . '/../src/bootstrap.php';
@@ -40,7 +40,7 @@ foreach ($it as $file) {
     if (str_starts_with($rel, 'api/')) {
         continue;
     }
-    // Im öffentlichen Ordner hat nur das Portal selbst PHP
+    // In the public folder, only the portal itself runs PHP
     if (preg_match('/\.(php\d?|phtml|phar|htaccess)$/i', $rel)) {
         stop("Unerwartete Datei im Build: $rel");
     }

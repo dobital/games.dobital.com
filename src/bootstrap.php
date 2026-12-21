@@ -1,5 +1,5 @@
 <?php
-// Gemeinsamer Start für Web, Cron und Werkzeuge: Klassen laden, Fehler protokollieren, Zeitzone.
+// Shared start for web, cron and tools: load classes, log errors, time zone.
 declare(strict_types=1);
 
 const PORTAL_ROOT = __DIR__ . '/..';
@@ -18,13 +18,13 @@ spl_autoload_register(function (string $class): void {
     }
 });
 
-// Text in der Sprache des Besuchers, siehe Lang
+// Text in the visitor's language, see Lang
 function t(string $text, array $vars = []): string
 {
     return Portal\Lang::t($text, $vars);
 }
 
-// Text sicher in HTML ausgeben
+// Output text safely in HTML
 function e(string|int|float|null $s): string
 {
     return htmlspecialchars((string) $s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');

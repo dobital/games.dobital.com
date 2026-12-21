@@ -2,7 +2,7 @@
 <section class="sheet">
   <h1><?= e(t('Passwort vergessen')) ?></h1>
   <p><?= e(t('Wir schicken dir einen Link, mit dem du ein neues Passwort setzt.')) ?></p>
-  <form method="post" action="/passwort-vergessen">
+  <form method="post" action="/forgot-password">
     <?= Csrf::field() ?>
     <div class="field">
       <label for="email"><?= e(t('E-Mail-Adresse')) ?></label>

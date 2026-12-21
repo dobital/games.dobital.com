@@ -5,18 +5,18 @@ namespace Portal;
 
 use PDOException;
 
-// Einladungen aus der Verwaltung. Der Link kommt per E-Mail, wer ihn öffnet, hat also Zugriff auf die Adresse:
-// Das Konto ist damit gleich freigeschaltet, ohne zweite Bestätigung.
-// Auf Wunsch gibt es neue Konten nur noch mit Einladung (meta 'registration' = 'invite').
+// Invitations from the admin area. The link arrives by email, so whoever opens it has access to the address:
+// the account is activated right away, without a second confirmation.
+// Optionally, new accounts are only available by invitation (meta 'registration' = 'invite').
 final class Invites
 {
-    public const DAYS = 14;      // so lange gilt der Link
-    public const KEEP_DAYS = 30; // ungenutzte Einladungen verschwinden ganz
+    public const DAYS = 14;      // how long the link is valid
+    public const KEEP_DAYS = 30; // unused invitations disappear completely
     public const MESSAGE_MAX = 300;
 
     private static ?bool $open = null;
 
-    // Kann sich jeder registrieren?
+    // Can anyone register?
     public static function open(): bool
     {
         return self::$open ??= Db::meta('registration') !== 'invite';
@@ -28,8 +28,8 @@ final class Invites
         self::$open = $open;
     }
 
-    // Verschickt die Einladung; eine ältere an dieselbe Adresse wird dabei ungültig.
-    // Liefert einen Fehlertext für die Verwaltung oder null.
+    // Sends the invitation; an older one to the same address becomes invalid.
+    // Returns an error text for the admin area or null.
     public static function send(array $admin, string $email, string $lang, string $message): ?string
     {
         $existing = Users::byEmail($email);
@@ -47,7 +47,7 @@ final class Invites
             if ($message !== '') {
                 $blocks[] = $message;
             }
-            $blocks[] = ['button' => t('Einladung annehmen'), 'url' => Config::url('/registrieren?einladung=' . $token)];
+            $blocks[] = ['button' => t('Einladung annehmen'), 'url' => Config::url('/register?invite=' . $token)];
             $blocks[] = t('Mit dem Link legst du dein Konto an, eine weitere Bestätigung brauchst du nicht. Er gilt {days} Tage.', ['days' => self::DAYS]);
             $blocks[] = t('Kein Interesse? Dann brauchst du nichts zu tun. Deine Adresse löschen wir nach {keep} Tagen.', ['keep' => self::KEEP_DAYS]);
             MailQueue::push($email, t('Einladung zu Dobital Games'), $blocks);
@@ -55,7 +55,7 @@ final class Invites
         return null;
     }
 
-    // Offene, gültige Einladung zum Link
+    // Open, valid invitation for the link
     public static function find(string $token): ?array
     {
         if (!preg_match('/^[0-9a-f]{64}$/', $token)) {
@@ -64,9 +64,9 @@ final class Invites
         return Db::one('SELECT * FROM invites WHERE token_hash = ? AND accepted_at IS NULL AND expires_at > ?', [Crypto::hash($token), Db::time()]);
     }
 
-    // Legt das Konto an und verbraucht die Einladung. Name und Passwort sind schon geprüft.
-    // Liefert die Nummer des neuen Kontos, einen Fehlertext zum Namen oder null, wenn die Einladung nicht mehr gilt
-    // (inzwischen angenommen, abgelaufen oder die Adresse hat schon ein Konto).
+    // Creates the account and uses up the invitation. Name and password are already checked.
+    // Returns the new account's id, an error text about the name, or null if the invitation is no longer valid
+    // (accepted in the meantime, expired, or the address already has an account).
     public static function accept(string $token, string $name, string $password, bool $newsletter): int|string|null
     {
         $hash = Password::hash($password);
@@ -102,7 +102,7 @@ final class Invites
         return $id;
     }
 
-    // Für das Protokoll der Verwaltung: Es bleibt ein Jahr, die Adresse soll dort nicht stehen
+    // For the admin log: it is kept for a year, so the address should not be in it
     public static function mask(string $email): string
     {
         [$local, $domain] = explode('@', $email, 2) + [1 => ''];

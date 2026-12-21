@@ -3,8 +3,8 @@ declare(strict_types=1);
 
 namespace Portal;
 
-// Bestenlisten. In der Liste aller Zeiten steht jeder Spieler mit seinem besten Ergebnis, Gäste nur in der
-// Liste der letzten 24 Stunden. Ergebnisse mit geladenem Speicherpunkt (continues > 0) zählen getrennt.
+// Leaderboards. In the all-time list every player appears with their best result, guests only in the
+// list of the last 24 hours. Results with a loaded save point (continues > 0) count separately.
 final class Scores
 {
     public const GUEST_HOURS = 24;
@@ -22,7 +22,7 @@ final class Scores
             ORDER BY s.score DESC, s.id LIMIT " . $limit, [$game, $game]));
     }
 
-    // Letzte 24 Stunden, mit Gästen; auch hier jeder Name nur einmal
+    // Last 24 hours, with guests; here too every name only once
     public static function day(string $game, int $limit = 5): array
     {
         $rows = Db::all("SELECT s.id, COALESCE(u.name, s.guest_name) AS name, s.user_id IS NULL AS guest, s.score, s.level, s.victory, s.continues, s.created_at
@@ -36,7 +36,7 @@ final class Scores
         return self::entries(array_slice(array_values($seen), 0, $limit));
     }
 
-    // Platz, den ein Ergebnis in der Liste aller Zeiten hat oder hätte
+    // Rank a result has or would have in the all-time list
     public static function rank(string $game, int $score, bool $continued): int
     {
         $op = $continued ? '>' : '=';

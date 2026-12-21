@@ -3,8 +3,8 @@ declare(strict_types=1);
 
 namespace Portal;
 
-// Einfache Textauszeichnung für Newsletter: # Überschrift, - Liste, **fett**, [Text](https://…).
-// Alles wird zuerst maskiert; fertiges HTML aus der Eingabe kommt nie durch.
+// Simple markup for newsletters: # heading, - list, **bold**, [text](https://…).
+// Everything is escaped first; finished HTML from the input never gets through.
 final class Markup
 {
     public static function html(string $text): string
@@ -34,7 +34,7 @@ final class Markup
         return (string) preg_replace('/\[([^\]]+)\]\((https?:\/\/[^\s()]+)\)/', '<a href="$2" style="color:#0062c4">$1</a>', $s);
     }
 
-    // Für den Textteil der E-Mail
+    // For the email's text part
     public static function text(string $text): string
     {
         $text = (string) preg_replace('/\[([^\]]+)\]\((https?:\/\/[^\s()]+)\)/', '$1 ($2)', str_replace("\r", '', trim($text)));

@@ -3,8 +3,8 @@ declare(strict_types=1);
 
 namespace Portal;
 
-// Spielnamen: Großbuchstaben wie am Automaten, höchstens 10 Zeichen (so viel Platz haben die Bestenlisten
-// in den Spielen), einmalig und nach der Anmeldung fest.
+// Player names: capital letters like on an arcade machine, at most 10 characters (the space the leaderboards
+// in the games have), unique and fixed after registration.
 final class PlayerName
 {
     public const MIN = 3;
@@ -14,11 +14,11 @@ final class PlayerName
     private const RESERVED = ['ADMIN', 'ADMINISTR', 'MODERATOR', 'MOD', 'SUPPORT', 'SYSTEM', 'ROOT', 'STAFF', 'TEAM',
         'DOBITAL', 'GAMES', 'STARBUGS', 'CHROMA', 'GAST', 'GUEST', 'PLAYER', 'PILOT', 'SPIELER', 'BOT', 'NULL', 'ANONYM'];
 
-    // Kommt einer dieser Begriffe im Namen vor, wird er abgelehnt. Den Rest erledigt die Verwaltung.
+    // If one of these terms appears in the name, it is rejected. The admin area handles the rest.
     private const BLOCKED = ['HITLER', 'NAZI', 'SIEGHEIL', 'HEILH', 'NIGGER', 'NEGER', 'FOTZE', 'HURE', 'WICHS', 'FICK',
         'ARSCHL', 'SCHLAMPE', 'FUCK', 'CUNT', 'WHORE', 'FAGGOT', 'PENIS', 'VAGINA', 'PORNO', 'KKK'];
 
-    // Vereinheitlicht die Schreibweise; null, wenn der Name nicht den Regeln entspricht
+    // Normalizes the spelling; null if the name doesn't follow the rules
     public static function clean(string $name): ?string
     {
         $name = strtoupper(strtr(trim($name), ['ä' => 'Ä', 'ö' => 'Ö', 'ü' => 'Ü']));
@@ -26,7 +26,7 @@ final class PlayerName
         return preg_match('/^[A-Z0-9ÄÖÜ ]{' . self::MIN . ',' . self::MAX . '}$/u', (string) $name) ? $name : null;
     }
 
-    // Vergleichsform: Verwechselbares fällt zusammen, damit niemand als „N0VA“ neben „NOVA“ auftritt
+    // Comparison form: confusable characters collapse so nobody appears as "N0VA" next to "NOVA"
     public static function key(string $name): string
     {
         $key = strtr($name, [
@@ -56,7 +56,7 @@ final class PlayerName
         return false;
     }
 
-    // Fehlertext oder null, wenn der Name frei ist
+    // Error text or null if the name is available
     public static function problem(string $input): ?string
     {
         $name = self::clean($input);

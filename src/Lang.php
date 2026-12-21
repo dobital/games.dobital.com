@@ -5,24 +5,24 @@ namespace Portal;
 
 use Throwable;
 
-// Sprachen des Portals. Deutsch steht im Code, lang/en.php und lang/fr.php ordnen jedem deutschen Text
-// seine Übersetzung zu. Fehlt eine, erscheint der deutsche Text. Die Verwaltung bleibt deutsch.
+// Portal languages. German is in the code; lang/en.php and lang/fr.php map every German text
+// to its translation. If one is missing, the German text appears. The admin area stays German.
 final class Lang
 {
-    // Jede Sprache heißt in der Auswahl so, wie sie sich selbst nennt
+    // Each language is named in the menu the way it calls itself
     public const NAMES = ['de' => 'Deutsch', 'en' => 'English', 'fr' => 'Français'];
 
     private static ?string $current = null;
     private static array $dicts = [];
 
-    // Gewählte Sprache (Cookie), sonst die Browsersprache, sonst Deutsch
+    // Chosen language (cookie), otherwise the browser language, otherwise German
     public static function current(): string
     {
         if (self::$current === null) {
             try {
                 $chosen = Http::cookie('lang');
             } catch (Throwable) {
-                $chosen = ''; // ohne Konfiguration, etwa auf der Fehlerseite
+                $chosen = ''; // without configuration, e.g. on the error page
             }
             self::$current = isset(self::NAMES[$chosen]) ? $chosen : self::negotiate((string) ($_SERVER['HTTP_ACCEPT_LANGUAGE'] ?? ''));
         }
@@ -34,7 +34,7 @@ final class Lang
         self::$current = isset(self::NAMES[$lang]) ? $lang : 'de';
     }
 
-    // Etwas in einer anderen Sprache erledigen, etwa eine E-Mail an ein Konto mit eigener Sprache
+    // Do something in another language, e.g. an email to an account with its own language
     public static function with(string $lang, callable $fn): mixed
     {
         $before = self::current();
@@ -46,7 +46,7 @@ final class Lang
         }
     }
 
-    // Accept-Language: die bevorzugte unter den angebotenen Sprachen
+    // Accept-Language: the preferred one among the offered languages
     public static function negotiate(string $header): string
     {
         $best = 'de';
@@ -64,7 +64,7 @@ final class Lang
         return $best;
     }
 
-    // Text in der aktuellen Sprache; {name} usw. werden ersetzt
+    // Text in the current language; {name} etc. are replaced
     public static function t(string $text, array $vars = []): string
     {
         $lang = self::current();
@@ -83,14 +83,14 @@ final class Lang
         return self::$dicts[$lang] ??= is_file($file = PORTAL_ROOT . "/lang/$lang.php") ? (array) require $file : [];
     }
 
-    // Ziel des Sprachwechsels: zurück auf dieselbe Seite. Nach einem abgeschickten Formular die Seite davor.
+    // Target of the language switch: back to the same page. After a submitted form, the page before it.
     public static function switchUrl(string $lang): string
     {
         $back = Http::method() === 'GET' ? (string) ($_SERVER['REQUEST_URI'] ?? '/') : Http::referrer();
-        return '/sprache/' . $lang . (self::safeBack($back) !== '/' ? '?zurueck=' . rawurlencode($back) : '');
+        return '/language/' . $lang . (self::safeBack($back) !== '/' ? '?back=' . rawurlencode($back) : '');
     }
 
-    // Nur Adressen dieser Seite: Pfad ohne // oder \ am Anfang; in der Abfrage hinter ? ist / harmlos
+    // Only addresses on this site: a path without // or \ at the start; in the query after ? a / is harmless
     public static function safeBack(string $path): string
     {
         return preg_match('#^/(?![/\\\\])[A-Za-z0-9/_.~%-]*(\?[A-Za-z0-9=&%._~+/:,-]*)?$#', $path) ? $path : '/';

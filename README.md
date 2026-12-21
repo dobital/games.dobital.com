@@ -46,7 +46,7 @@ Das Portal spricht Deutsch, Englisch und Französisch. Die Verwaltung bleibt deu
 
 Unter Verwaltung → Einladungen gehen Einladungen per E-Mail raus, in der gewählten Sprache und auf Wunsch mit einer persönlichen Zeile. Der Link gilt 14 Tage. Wer ihn öffnet, legt Spielname und Passwort fest und ist sofort freigeschaltet: Der Link kam an die Adresse, eine zweite Bestätigung wäre doppelt. Ungenutzte Einladungen verschwinden nach 30 Tagen, angenommene lassen nur den Vermerk am Konto zurück.
 
-Auf derselben Seite lässt sich die Registrierung auf „nur mit Einladung“ umstellen, etwa für einen geschlossenen Test. Dann verschwinden die Knöpfe „Konto anlegen“, `/registrieren` erklärt ohne Einladung, dass es gerade nur mit Einladung geht, und Spielen ohne Konto und Anmelden bleiben, wie sie sind.
+Auf derselben Seite lässt sich die Registrierung auf „nur mit Einladung“ umstellen, etwa für einen geschlossenen Test. Dann verschwinden die Knöpfe „Konto anlegen“, `/register` erklärt ohne Einladung, dass es gerade nur mit Einladung geht, und Spielen ohne Konto und Anmelden bleiben, wie sie sind.
 
 ## Veröffentlichen
 

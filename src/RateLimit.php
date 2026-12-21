@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace Portal;
 
-// Begrenzung je Zeitfenster. Die Schlüssel (z. B. E-Mail-Adressen) stehen nur als Hash in der Datenbank.
+// Limits per time window. The keys (e.g. email addresses) are stored only as a hash in the database.
 final class RateLimit
 {
     public static function exceeded(string $key, int $max, int $seconds): bool
@@ -22,7 +22,7 @@ final class RateLimit
         Db::run('DELETE FROM rate_hits WHERE bucket = ?', [self::bucket($key)]);
     }
 
-    // Zählt den Versuch und bricht ab, wenn es zu viele sind
+    // Counts the attempt and aborts if there are too many
     public static function guard(string $key, int $max, int $seconds): void
     {
         if (self::exceeded($key, $max, $seconds)) {

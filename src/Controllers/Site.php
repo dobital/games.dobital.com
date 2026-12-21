@@ -5,7 +5,7 @@ namespace Portal\Controllers;
 
 use Portal\{Config, Cron, Db, Games, Http, HttpError, Lang, Newsletter, Response, Scores, Session};
 
-// Öffentliche Seiten
+// Public pages
 final class Site
 {
     public static function home(): Response
@@ -40,12 +40,12 @@ final class Site
     {
         $user = Newsletter::checkUnsubscribe(Http::query('u'), Http::query('t'));
         if (!$user) {
-            return Response::message(t('Link ungültig'), t('Melde dich an und schalte den Newsletter in deinem Konto aus.'), [t('Zum Konto'), '/konto'], 404);
+            return Response::message(t('Link ungültig'), t('Melde dich an und schalte den Newsletter in deinem Konto aus.'), [t('Zum Konto'), '/account'], 404);
         }
         return Response::view('unsubscribe', ['title' => t('Newsletter abbestellen'), 'u' => Http::query('u'), 't' => Http::query('t')]);
     }
 
-    // Ohne Formular-Token, weil auch Mailprogramme diesen Aufruf machen (RFC 8058); die Signatur im Link genügt
+    // No form token, because mail programs make this request too (RFC 8058); the signature in the link is enough
     public static function unsubscribe(): Response
     {
         $user = Newsletter::checkUnsubscribe(Http::query('u'), Http::query('t'));
@@ -56,7 +56,7 @@ final class Site
         return Response::message(t('Newsletter abbestellt'), t('Du bekommst keinen Newsletter mehr. Dein Konto bleibt bestehen.'), [t('Zu den Spielen'), '/']);
     }
 
-    // Sprache wählen und auf dieselbe Seite zurück. Angemeldete bekommen E-Mails dann ebenfalls in dieser Sprache.
+    // Choose a language and go back to the same page. Logged-in players then get emails in this language too.
     public static function language(string $lang): Response
     {
         if (!isset(Lang::NAMES[$lang])) {
@@ -66,7 +66,7 @@ final class Site
         if ($user = Session::user()) {
             Db::run('UPDATE users SET lang = ? WHERE id = ?', [$lang, $user['id']]);
         }
-        return Response::redirect(Lang::safeBack(Http::query('zurueck')));
+        return Response::redirect(Lang::safeBack(Http::query('back')));
     }
 
     public static function cron(string $key): Response

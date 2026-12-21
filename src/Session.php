@@ -3,20 +3,20 @@ declare(strict_types=1);
 
 namespace Portal;
 
-// Anmeldungen stehen in der Datenbank: einzeln sichtbar und jederzeit widerrufbar. Im Cookie liegt ein
-// Zufallswert, in der Datenbank nur dessen Hash.
+// Logins are stored in the database: individually visible and revocable at any time. The cookie holds a
+// random value, the database only its hash.
 final class Session
 {
-    private const SHORT = 12 * 3600;       // ohne „Angemeldet bleiben“: 12 Stunden nach der letzten Nutzung
-    private const LONG = 30 * 86400;       // mit: 30 Tage nach der letzten Nutzung …
-    private const LONG_MAX = 180 * 86400;  // … höchstens aber ein halbes Jahr
+    private const SHORT = 12 * 3600;       // without "stay logged in": 12 hours after the last use
+    private const LONG = 30 * 86400;       // with it: 30 days after the last use …
+    private const LONG_MAX = 180 * 86400;  // … but at most half a year
 
     private static ?array $row = null;
     private static bool $loaded = false;
 
     public static function start(int $userId, bool $remember, bool $mfa): void
     {
-        self::destroy(); // eine mitgebrachte Sitzung nie weiterverwenden
+        self::destroy(); // never reuse a session that was brought along
         $token = Crypto::token();
         $life = $remember ? self::LONG : self::SHORT;
         $agent = substr(preg_replace('/[^\x20-\x7e]/', '', (string) ($_SERVER['HTTP_USER_AGENT'] ?? '')), 0, 190);
@@ -46,7 +46,7 @@ final class Session
         if (!$row) {
             return null;
         }
-        // Laufzeit höchstens alle fünf Minuten verlängern
+        // extend the lifetime at most every five minutes
         if (strtotime($row['session_seen']) < time() - 300) {
             $life = $row['session_remember'] ? self::LONG : self::SHORT;
             $end = min(time() + $life, strtotime($row['session_created']) + self::LONG_MAX);
@@ -63,7 +63,7 @@ final class Session
         return self::load();
     }
 
-    // Konto neu laden, nachdem es geändert wurde
+    // Reload the account after it was changed
     public static function refresh(): void
     {
         self::$loaded = false;
@@ -107,7 +107,7 @@ final class Session
         Db::run('DELETE FROM sessions WHERE user_id = ?', [$userId]);
     }
 
-    // Lesbare Geräteangabe für die Sitzungsliste
+    // Readable device name for the session list
     public static function device(string $agent): string
     {
         $pick = function (array $map) use ($agent): string {

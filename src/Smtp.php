@@ -5,8 +5,8 @@ namespace Portal;
 
 use RuntimeException;
 
-// Kleiner SMTP-Client: immer verschlüsselt, Zertifikat wird geprüft. Die Verbindung bleibt für weitere
-// E-Mails desselben Durchlaufs offen.
+// Small SMTP client: always encrypted, the certificate is verified. The connection stays open for further
+// emails of the same run.
 final class Smtp
 {
     /** @var resource|null */

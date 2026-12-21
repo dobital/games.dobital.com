@@ -1,11 +1,11 @@
 <?php
-// Kopie als config.php anlegen und ausfüllen. config.php wird nicht ins Repository übernommen.
+// Copy to config.php and fill in. config.php is not committed to the repository.
 return [
-    // Adresse des Portals ohne Schrägstrich am Ende. Alle Links in E-Mails entstehen daraus.
+    // Portal address without a trailing slash. All links in emails are built from it.
     'base_url' => 'https://games.dobital.com',
 
-    // 64 Hex-Zeichen, erzeugen mit: php -r 'echo bin2hex(random_bytes(32)), "\n";'
-    // Danach nicht mehr ändern: Damit sind 2FA-Schlüssel und Abmeldelinks geschützt.
+    // 64 hex characters, generate with: php -r 'echo bin2hex(random_bytes(32)), "\n";'
+    // Never change it afterwards: it protects 2FA secrets and unsubscribe links.
     'app_key' => '',
 
     'db' => [
@@ -15,7 +15,7 @@ return [
     ],
 
     'mail' => [
-        // smtp (empfohlen), mail (PHP-Funktion mail()) oder log (schreibt nach var/mail, für die Entwicklung)
+        // smtp (recommended), mail (PHP's mail() function) or log (writes to var/mail, for development)
         'transport' => 'smtp',
         'from' => 'games@dobital.com',
         'from_name' => 'Dobital Games',
@@ -23,21 +23,21 @@ return [
         'smtp' => [
             'host' => 'SMTP-SERVER',
             'port' => 587,
-            'secure' => 'starttls', // starttls (587) oder ssl (465)
+            'secure' => 'starttls', // starttls (587) or ssl (465)
             'user' => 'BENUTZER',
             'password' => 'PASSWORT',
         ],
     ],
 
-    // Konten mit diesen bestätigten E-Mail-Adressen dürfen in die Verwaltung (/admin),
-    // sobald sie die Zwei-Faktor-Anmeldung eingerichtet haben.
+    // Accounts with these confirmed email addresses may enter the admin area (/admin)
+    // once they have set up two-factor login.
     'admin_emails' => ['info@dobital.com'],
 
-    // Newsletter: höchstens so viele E-Mails pro Cron-Lauf. An das Limit des Webhosters anpassen.
+    // Newsletter: at most this many emails per cron run. Adjust to your web host's limit.
     'newsletter_batch' => 50,
 
-    // Nur nötig, wenn der Webhoster Cronjobs ausschließlich per URL aufrufen kann:
-    // lange Zufallszeichenkette eintragen, dann https://…/cron/ZEICHENKETTE aufrufen lassen.
+    // Only needed if your web host can only run cron jobs by calling a URL:
+    // enter a long random string, then have https://…/cron/THAT_STRING called.
     'cron_key' => '',
 
     'imprint_url' => 'https://dobital.com/impressum.html',

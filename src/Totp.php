@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace Portal;
 
-// Zwei-Faktor-Anmeldung mit Authenticator-App (TOTP, RFC 6238) und Wiederherstellungscodes
+// Two-factor login with an authenticator app (TOTP, RFC 6238) and recovery codes
 final class Totp
 {
     private const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
@@ -35,8 +35,8 @@ final class Totp
         return str_pad((string) ($number % 1000000), 6, '0', STR_PAD_LEFT);
     }
 
-    // Liefert den Zeitschritt des Codes oder null. Eine Abweichung von ±30 Sekunden ist erlaubt,
-    // schon benutzte Codes ($lastStep) nicht.
+    // Returns the time step of the code or null. A deviation of ±30 seconds is allowed,
+    // codes already used ($lastStep) are not.
     public static function match(string $secret, string $input, int $lastStep = 0): ?int
     {
         $input = (string) preg_replace('/\s+/', '', $input);
@@ -54,7 +54,7 @@ final class Totp
         return 'otpauth://totp/' . rawurlencode('Dobital Games:' . $email) . '?secret=' . $secret . '&issuer=' . rawurlencode('Dobital Games');
     }
 
-    // Prüft App-Code oder Wiederherstellungscode eines Kontos und verbraucht ihn
+    // Checks an app code or recovery code of an account and uses it up
     public static function verifyUser(array $user, string $input): bool
     {
         $secret = Crypto::decrypt('totp', (string) $user['totp_secret']);
@@ -74,7 +74,7 @@ final class Totp
         return Db::run('UPDATE users SET recovery_codes = ? WHERE id = ? AND recovery_codes = ?', [$rest, $user['id'], $user['recovery_codes']])->rowCount() === 1;
     }
 
-    // Zehn Codes: Klartext zum einmaligen Anzeigen, Hashes für die Datenbank
+    // Ten codes: plain text to show once, hashes for the database
     public static function newRecoveryCodes(): array
     {
         $plain = [];

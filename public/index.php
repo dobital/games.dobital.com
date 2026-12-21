@@ -1,70 +1,115 @@
 <?php
-// Einziger Einstiegspunkt des Portals: ordnet jede Adresse einer Funktion zu.
+// The portal's single entry point: maps every address to a function.
 declare(strict_types=1);
 
 require __DIR__ . '/../src/bootstrap.php';
 
-use Portal\{Cleanup, Csrf, GameApi, Http, HttpError, MailQueue, Response};
+use Portal\{Cleanup, Config, Csrf, GameApi, Http, HttpError, MailQueue, Response};
 use Portal\Controllers\{Account, Admin, Auth, Site};
 
 $routes = [
     'GET /' => [Site::class, 'home'],
-    'GET /spiele/{slug}' => [Site::class, 'game'],
-    'GET /datenschutz' => [Site::class, 'privacy'],
-    'GET /newsletter/abmelden' => [Site::class, 'unsubscribeForm'],
-    'POST /newsletter/abmelden' => [Site::class, 'unsubscribe'],
+    'GET /games/{slug}' => [Site::class, 'game'],
+    'GET /privacy' => [Site::class, 'privacy'],
+    'GET /newsletter/unsubscribe' => [Site::class, 'unsubscribeForm'],
+    'POST /newsletter/unsubscribe' => [Site::class, 'unsubscribe'],
     'GET /cron/{slug}' => [Site::class, 'cron'],
-    'GET /sprache/{slug}' => [Site::class, 'language'],
+    'GET /language/{slug}' => [Site::class, 'language'],
 
-    'GET /registrieren' => [Auth::class, 'registerForm'],
-    'POST /registrieren' => [Auth::class, 'register'],
-    'GET /name-frei' => [Auth::class, 'nameCheck'],
-    'GET /bestaetigen' => [Auth::class, 'confirmForm'],
-    'POST /bestaetigen' => [Auth::class, 'confirm'],
-    'GET /anmelden' => [Auth::class, 'loginForm'],
-    'POST /anmelden' => [Auth::class, 'login'],
-    'POST /anmelden/code' => [Auth::class, 'mfa'],
-    'POST /abmelden' => [Auth::class, 'logout'],
-    'GET /passwort-vergessen' => [Auth::class, 'forgotForm'],
-    'POST /passwort-vergessen' => [Auth::class, 'forgot'],
-    'GET /passwort-neu' => [Auth::class, 'resetForm'],
-    'POST /passwort-neu' => [Auth::class, 'reset'],
-    'GET /email-bestaetigen' => [Auth::class, 'emailForm'],
-    'POST /email-bestaetigen' => [Auth::class, 'email'],
+    'GET /register' => [Auth::class, 'registerForm'],
+    'POST /register' => [Auth::class, 'register'],
+    'GET /name-check' => [Auth::class, 'nameCheck'],
+    'GET /confirm' => [Auth::class, 'confirmForm'],
+    'POST /confirm' => [Auth::class, 'confirm'],
+    'GET /login' => [Auth::class, 'loginForm'],
+    'POST /login' => [Auth::class, 'login'],
+    'POST /login/code' => [Auth::class, 'mfa'],
+    'POST /logout' => [Auth::class, 'logout'],
+    'GET /forgot-password' => [Auth::class, 'forgotForm'],
+    'POST /forgot-password' => [Auth::class, 'forgot'],
+    'GET /reset-password' => [Auth::class, 'resetForm'],
+    'POST /reset-password' => [Auth::class, 'reset'],
+    'GET /confirm-email' => [Auth::class, 'emailForm'],
+    'POST /confirm-email' => [Auth::class, 'email'],
 
-    'GET /konto' => [Account::class, 'show'],
-    'POST /konto/passwort' => [Account::class, 'password'],
-    'POST /konto/email' => [Account::class, 'email'],
-    'POST /konto/newsletter' => [Account::class, 'newsletter'],
-    'POST /konto/geraete' => [Account::class, 'logoutDevice'],
-    'POST /konto/speicherpunkt' => [Account::class, 'deleteSave'],
-    'GET /konto/daten' => [Account::class, 'export'],
-    'POST /konto/loeschen' => [Account::class, 'delete'],
-    'POST /konto/zwei-faktor' => [Account::class, 'totpStart'],
-    'POST /konto/zwei-faktor/ein' => [Account::class, 'totpEnable'],
-    'POST /konto/zwei-faktor/aus' => [Account::class, 'totpDisable'],
+    'GET /account' => [Account::class, 'show'],
+    'POST /account/password' => [Account::class, 'password'],
+    'POST /account/email' => [Account::class, 'email'],
+    'POST /account/newsletter' => [Account::class, 'newsletter'],
+    'POST /account/devices' => [Account::class, 'logoutDevice'],
+    'POST /account/delete-save' => [Account::class, 'deleteSave'],
+    'GET /account/data' => [Account::class, 'export'],
+    'POST /account/delete' => [Account::class, 'delete'],
+    'POST /account/two-factor' => [Account::class, 'totpStart'],
+    'POST /account/two-factor/enable' => [Account::class, 'totpEnable'],
+    'POST /account/two-factor/disable' => [Account::class, 'totpDisable'],
 
     'GET /admin' => [Admin::class, 'overview'],
-    'GET /admin/spieler' => [Admin::class, 'players'],
-    'POST /admin/spieler/{id}' => [Admin::class, 'playerAction'],
+    'GET /admin/players' => [Admin::class, 'players'],
+    'POST /admin/players/{id}' => [Admin::class, 'playerAction'],
     'GET /admin/highscores' => [Admin::class, 'scores'],
     'POST /admin/highscores/{id}' => [Admin::class, 'deleteScore'],
-    'GET /admin/einladungen' => [Admin::class, 'invites'],
-    'POST /admin/einladungen' => [Admin::class, 'inviteAction'],
-    'POST /admin/einladungen/{id}' => [Admin::class, 'inviteItemAction'],
+    'GET /admin/invites' => [Admin::class, 'invites'],
+    'POST /admin/invites' => [Admin::class, 'inviteAction'],
+    'POST /admin/invites/{id}' => [Admin::class, 'inviteItemAction'],
     'GET /admin/newsletter' => [Admin::class, 'newsletters'],
-    'GET /admin/newsletter/neu' => [Admin::class, 'newsletterForm'],
-    'POST /admin/newsletter/neu' => [Admin::class, 'newsletterAction'],
+    'GET /admin/newsletter/new' => [Admin::class, 'newsletterForm'],
+    'POST /admin/newsletter/new' => [Admin::class, 'newsletterAction'],
     'GET /admin/newsletter/{id}' => [Admin::class, 'newsletterForm'],
     'POST /admin/newsletter/{id}' => [Admin::class, 'newsletterAction'],
 ];
-// Jeder andere POST braucht ein gültiges Formular-Token
-$withoutCsrf = ['POST /newsletter/abmelden'];
+// Every other POST needs a valid form token
+$withoutCsrf = ['POST /newsletter/unsubscribe'];
 
-function dispatch(array $routes, array $withoutCsrf): Response
+// Addresses from before the switch to English paths: links in emails already sent and bookmarks keep working.
+// More specific paths first; each entry also covers its subpaths.
+$legacy = [
+    '/spiele' => '/games',
+    '/datenschutz' => '/privacy',
+    '/newsletter/abmelden' => '/newsletter/unsubscribe',
+    '/sprache' => '/language',
+    '/registrieren' => '/register',
+    '/bestaetigen' => '/confirm',
+    '/anmelden' => '/login',
+    '/passwort-vergessen' => '/forgot-password',
+    '/passwort-neu' => '/reset-password',
+    '/email-bestaetigen' => '/confirm-email',
+    '/konto/daten' => '/account/data',
+    '/konto' => '/account',
+    '/admin/spieler' => '/admin/players',
+    '/admin/einladungen' => '/admin/invites',
+    '/admin/newsletter/neu' => '/admin/newsletter/new',
+];
+$legacyQuery = ['zurueck' => 'back', 'einladung' => 'invite'];
+
+// GET moves permanently to the new address; anything else (one-click unsubscribe from an older newsletter)
+// is answered right away under the new path.
+function legacy(array $legacy, array $legacyQuery, string $method, string $path): Response|string
+{
+    foreach ($legacy as $old => $new) {
+        if ($path === $old || str_starts_with($path, "$old/")) {
+            $path = $new . substr($path, strlen($old));
+            if ($method !== 'GET') {
+                return $path;
+            }
+            $query = [];
+            foreach ($_GET as $key => $value) {
+                $query[$legacyQuery[$key] ?? $key] = $value;
+            }
+            $url = $path . ($query ? '?' . http_build_query($query, '', '&', PHP_QUERY_RFC3986) : '');
+            return new Response('', 301, ['Location' => Config::url($url)]);
+        }
+    }
+    return $path;
+}
+
+function dispatch(array $routes, array $withoutCsrf, array $legacy, array $legacyQuery): Response
 {
     $method = Http::method() === 'HEAD' ? 'GET' : Http::method();
-    $path = Http::path();
+    $path = legacy($legacy, $legacyQuery, $method, Http::path());
+    if ($path instanceof Response) {
+        return $path;
+    }
     if (preg_match('#^/play/([a-z0-9-]+)/api/([a-z]+)\.php$#', $path, $m)) {
         return GameApi::handle($m[1], $m[2]);
     }
@@ -88,13 +133,13 @@ function dispatch(array $routes, array $withoutCsrf): Response
 
 ob_start();
 try {
-    $response = dispatch($routes, $withoutCsrf);
+    $response = dispatch($routes, $withoutCsrf, $legacy, $legacyQuery);
 } catch (HttpError $e) {
     $api = str_starts_with(Http::path(), '/play/');
     if ($api) {
         $response = Response::json(['ok' => false, 'error' => 'error'], $e->status);
     } elseif ($e->status === 401) {
-        $response = Response::redirect('/anmelden?next=' . rawurlencode(Http::method() === 'GET' ? Http::path() : '/konto'));
+        $response = Response::redirect('/login?next=' . rawurlencode(Http::method() === 'GET' ? Http::path() : '/account'));
     } else {
         [$title, $text] = match ($e->status) {
             404 => [t('Nicht gefunden'), t('Diese Seite gibt es nicht (mehr).')],
@@ -104,7 +149,7 @@ try {
         $response = Response::message($title, $text, [t('Zur Startseite'), '/'], $e->status);
     }
 } catch (Throwable $e) {
-    // Details gehören ins Protokoll, nicht auf die Seite
+    // Details belong in the log, not on the page
     error_log('Portal: ' . $e::class . ': ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
     $response = str_starts_with(Http::path(), '/play/')
         ? new Response('{"ok":false,"error":"server"}', 500, ['Content-Type' => 'application/json; charset=utf-8'])
@@ -113,7 +158,7 @@ try {
 ob_end_clean();
 $response->send();
 
-// Antwort ist fertig: E-Mails verschicken, ohne dass jemand darauf wartet
+// The response is done: send emails without anyone waiting for them
 if (function_exists('fastcgi_finish_request')) {
     fastcgi_finish_request();
 } elseif (function_exists('litespeed_finish_request')) {

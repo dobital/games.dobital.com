@@ -3,20 +3,20 @@ declare(strict_types=1);
 
 namespace Portal;
 
-// Newsletter: Anmeldung mit Nachweis, Versand in Portionen über die Warteschlange, Abmelden mit einem Klick.
+// Newsletter: subscription with proof, sending in batches via the queue, one-click unsubscribe.
 final class Newsletter
 {
-    // Wortlaut der Einwilligung; er wird mit jeder Anmeldung gespeichert.
-    // 16 Jahre: Erst ab dann ist die Einwilligung ohne Eltern wirksam (Art. 8 DSGVO).
+    // Wording of the consent; it is stored with every subscription.
+    // 16 years: only from then on is the consent valid without the parents (Art. 8 GDPR).
     public const WORDING = 'Ich möchte per Mail Neuigkeiten zu Spielen, Leveln und Aktionen bekommen. Ich bin mindestens 16 Jahre alt.';
 
-    // Wortlaut in der Sprache des Besuchers; so wird er auch als Nachweis gespeichert
+    // Wording in the visitor's language; this is also the form stored as proof
     public static function wording(): string
     {
         return t(self::WORDING);
     }
 
-    // Nur für Konten mit bestätigter Adresse. Das ist der zweite Schritt des Double-Opt-in.
+    // Only for accounts with a confirmed address. This is the second step of the double opt-in.
     public static function subscribe(int $userId, string $source): void
     {
         self::set($userId, true, $source);
@@ -38,7 +38,7 @@ final class Newsletter
 
     public static function unsubscribeUrl(int $userId): string
     {
-        return Config::url("/newsletter/abmelden?u=$userId&t=" . Crypto::mac('unsubscribe', (string) $userId));
+        return Config::url("/newsletter/unsubscribe?u=$userId&t=" . Crypto::mac('unsubscribe', (string) $userId));
     }
 
     public static function checkUnsubscribe(string $userId, string $mac): ?array
@@ -54,7 +54,7 @@ final class Newsletter
         return (int) Db::value("SELECT COUNT(*) FROM users WHERE newsletter = 1 AND status = 'active'");
     }
 
-    // Entwurf zum Versand freigeben. Jeder Empfänger kommt genau einmal in die Warteschlange.
+    // Release a draft for sending. Every recipient enters the queue exactly once.
     public static function queue(int $id): bool
     {
         return Db::tx(function () use ($id): bool {
@@ -68,7 +68,7 @@ final class Newsletter
         });
     }
 
-    // Fuß und Abmeldetext in der Sprache des Empfängers
+    // Footer and unsubscribe text in the recipient's language
     public static function compose(array $issue, array $user): array
     {
         return Lang::with($user['lang'] ?? 'de', fn () => self::composeNow($issue, $user));
@@ -84,7 +84,7 @@ final class Newsletter
             'text' => Markup::text($body) . "\n\n" . t('Newsletter abbestellen') . ": $url" . Mailer::textFooter(),
             'html' => Mailer::frame(Markup::html($body), $footer),
             'headers' => [
-                // Abmelde-Knopf in Gmail, Outlook und Co. (RFC 8058)
+                // Unsubscribe button in Gmail, Outlook and co. (RFC 8058)
                 'List-Unsubscribe' => "<$url>",
                 'List-Unsubscribe-Post' => 'List-Unsubscribe=One-Click',
                 'List-Id' => 'Dobital Games Newsletter <newsletter.' . parse_url(Config::url(), PHP_URL_HOST) . '>',
@@ -93,7 +93,7 @@ final class Newsletter
         ];
     }
 
-    // Eine Ausgabe an einen Empfänger. Wer sich inzwischen abgemeldet hat, bekommt sie nicht mehr.
+    // One issue to one recipient. Anyone who has unsubscribed in the meantime no longer gets it.
     public static function sendTo(int $id, int $userId): bool
     {
         $issue = Db::one('SELECT * FROM newsletters WHERE id = ?', [$id]);

@@ -1,9 +1,9 @@
 <?php
-// Texte mit ['de' => …, 'en' => …, 'fr' => …] erscheinen in der Sprache des Besuchers
+// Texts given as ['de' => …, 'en' => …, 'fr' => …] appear in the visitor's language
 return [
     'title' => 'Starbugs',
-    'prefix' => 'sb', // Anfang der Funktionsnamen in validate.php
-    'lang_key' => 'starbugs.lang', // dort merkt sich das Spiel seine Sprache; das Portal setzt sie beim Sprachwechsel
+    'prefix' => 'sb', // prefix of the function names in validate.php
+    'lang_key' => 'starbugs.lang', // where the game stores its language; the portal sets it when the language is switched
     'order' => 1,
     'genre' => 'Shooter',
     'tagline' => [
@@ -23,15 +23,15 @@ return [
     ],
     'level_word' => ['de' => 'Level', 'en' => 'Level', 'fr' => 'Niveau'],
     'max_hours' => 4,
-    // Erst einschalten, wenn das Spiel selbst speichern und laden kann: Davon hängt ab, ob das Portal damit wirbt
+    // Only enable once the game itself can save and load: this decides whether the portal advertises it
     'saves' => false,
-    // Was ein Speicherpunkt neben Level und Punkten enthalten darf: Feld => [kleinster, größter Wert]
+    // What a save point may contain besides level and points: field => [min, max]
     'save_state' => [
         'lives' => [1, 9],
         'energy' => [1, 100],
         'credits' => [0, 100000],
         'loadout' => ['twin' => [0, 2], 'side' => [0, 2], 'rear' => [0, 1], 'laser' => [0, 2], 'homing' => [0, 2], 'drone' => [0, 2], 'speed' => [0, 2]],
     ],
-    // Exklusive Level: Kennung => Titel (Text oder je Sprache), Daten in exclusive/<Kennung>.json
+    // Exclusive levels: id => title (one text or per language), data in exclusive/<id>.json
     'exclusive' => [],
 ];

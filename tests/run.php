@@ -1,5 +1,5 @@
 <?php
-// Durchlauf aller Funktionen über HTTP, mit echter Datenbank. Leert die Testdatenbank vorher!
+// Runs every feature over HTTP against a real database. Empties the test database first!
 //   php tests/run.php
 declare(strict_types=1);
 
@@ -15,7 +15,7 @@ if (!preg_match('/dbname=\w*_test\b/', (string) Config::get('db.dsn'))) {
     exit("Der Name der Testdatenbank muss auf _test enden.\n");
 }
 
-// Datenbank und Postfach leeren
+// Empty the database and the mailbox
 $pdo = new PDO(Config::get('db.dsn'), Config::get('db.user'), Config::get('db.password'));
 $pdo->exec('SET FOREIGN_KEY_CHECKS = 0');
 foreach ($pdo->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN) as $table) {
@@ -24,7 +24,7 @@ foreach ($pdo->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN) as $table) {
 $mailDir = Config::get('var_dir') . '/mail';
 array_map('unlink', glob("$mailDir/*.eml") ?: []);
 
-// PORTAL_PHP: anderes PHP-Programm für den Testserver, z. B. mit zusätzlichen Modulen
+// PORTAL_PHP: a different PHP binary for the test server, e.g. with additional modules
 $log = sys_get_temp_dir() . '/portal-test-server.log';
 $server = proc_open([getenv('PORTAL_PHP') ?: PHP_BINARY, '-S', "localhost:$port", '-t', __DIR__ . '/../public', __DIR__ . '/../bin/router.php'],
     [['file', '/dev/null', 'r'], ['file', $log, 'w'], ['file', $log, 'a']], $pipes, null, getenv());
@@ -50,7 +50,7 @@ function group(string $name): void
     echo "$name\n";
     Db::run('DELETE FROM rate_hits');
 }
-// Neue E-Mails seit dem letzten Aufruf: Empfänger, Betreff, Text
+// New emails since the last call: recipient, subject, text
 function mails(): array
 {
     global $mailDir;
@@ -80,29 +80,35 @@ function tokenIn(array $mail): string
 }
 const PW = 'korrekt pferd batterie';
 
-// Konto anlegen und freischalten, liefert den angemeldeten Browser
+// Create and activate an account, returns the logged-in browser
 function member(string $name, string $email, bool $newsletter = false): Client
 {
     global $base;
     Db::run('DELETE FROM rate_hits');
     $c = new Client($base);
-    $c->submit('/registrieren', '/registrieren', ['name' => $name, 'email' => $email, 'password' => PW, 'newsletter' => $newsletter ? '1' : '']);
+    $c->submit('/register', '/register', ['name' => $name, 'email' => $email, 'password' => PW, 'newsletter' => $newsletter ? '1' : '']);
     $link = linkIn(mails()[0]);
-    $c->submit($link, '/bestaetigen', ['token' => substr($link, -64), 'password' => PW, 'newsletter' => $newsletter ? '1' : '']);
+    $c->submit($link, '/confirm', ['token' => substr($link, -64), 'password' => PW, 'newsletter' => $newsletter ? '1' : '']);
     return $c;
 }
 
 // ---------------------------------------------------------------------------------------------
 group('Seiten und Kopfzeilen');
 $c = new Client($base);
-foreach (['/', '/spiele/testspiel', '/registrieren', '/anmelden', '/passwort-vergessen', '/datenschutz'] as $p) {
+foreach (['/', '/games/testgame', '/register', '/login', '/forgot-password', '/privacy'] as $p) {
     ok("$p antwortet", $c->get($p)->status === 200, "Status $c->status");
 }
 ok('CSP gesetzt', str_contains($c->headers['content-security-policy'] ?? '', "default-src 'none'"));
 ok('nicht einbettbar', ($c->headers['x-frame-options'] ?? '') === 'DENY');
 ok('unbekannte Seite 404', $c->get('/gibt-es-nicht')->status === 404);
-ok('falsche Methode 405', $c->get('/abmelden')->status === 405);
-ok('Konto verlangt Anmeldung', $c->get('/konto')->status === 303 && $c->location() === '/anmelden?next=%2Fkonto');
+ok('falsche Methode 405', $c->get('/logout')->status === 405);
+$c->get('/spiele/testgame');
+ok('alte Adresse leitet dauerhaft weiter', $c->status === 301 && $c->location() === '/games/testgame', "$c->status " . $c->location());
+ok('alte Adresse: Abfrage mit neuen Namen', $c->get('/registrieren?einladung=abc&x=1')->location() === '/register?invite=abc&x=1', $c->location());
+ok('alter Sprachwechsel', $c->get('/sprache/en?zurueck=%2Fkonto')->location() === '/language/en?back=%2Fkonto', $c->location());
+ok('alte Unterseite', $c->get('/konto/daten')->location() === '/account/data' && $c->get('/admin/newsletter/neu')->location() === '/admin/newsletter/new');
+ok('nur ganze Pfadteile', $c->get('/kontoauszug')->status === 404 && $c->get('/spielesammlung')->status === 404);
+ok('Konto verlangt Anmeldung', $c->get('/account')->status === 303 && $c->location() === '/login?next=%2Faccount');
 ok('Verwaltung verlangt Anmeldung', $c->get('/admin')->status === 303);
 ok('kein Zugriff aus public heraus', $c->get('/../config/config.sample.php')->status === 404 && $c->get('/.htaccess')->status === 404);
 
@@ -124,15 +130,15 @@ ok('Umlaute zählen als ein Zeichen', Password::problem('äöüäöüäöü') !=
 group('Registrierung mit Double-Opt-in');
 $c = new Client($base);
 $reg = ['name' => 'nova', 'email' => 'Nova@Example.com', 'password' => PW, 'newsletter' => '1'];
-$c->submit('/registrieren', '/registrieren', ['name' => 'x', 'email' => 'quatsch', 'password' => 'kurz'] + $reg);
+$c->submit('/register', '/register', ['name' => 'x', 'email' => 'quatsch', 'password' => 'kurz'] + $reg);
 ok('Fehler werden angezeigt', $c->status === 422 && substr_count($c->body, 'class="error"') === 3);
 ok('Passwort nicht im HTML wiederholt', !str_contains($c->body, 'value="kurz"'));
-$c->get('/registrieren');
+$c->get('/register');
 ok('Konto ohne Altersgrenze, mit Hinweis auf die Eltern', !str_contains($c->body, 'name="age"') && str_contains($c->body, 'wenn deine Eltern einverstanden sind'));
-ok('Elternhinweis oben, getrennt vom Newsletter', strpos($c->body, 'wenn deine Eltern einverstanden sind') < strpos($c->body, '<form method="post" action="/registrieren"'));
-$c->submit('/registrieren', '/registrieren', ['website' => 'http://spam'] + $reg);
+ok('Elternhinweis oben, getrennt vom Newsletter', strpos($c->body, 'wenn deine Eltern einverstanden sind') < strpos($c->body, '<form method="post" action="/register"'));
+$c->submit('/register', '/register', ['website' => 'http://spam'] + $reg);
 ok('Bot-Falle legt nichts an', $c->status === 200 && mails() === [] && !Db::value('SELECT COUNT(*) FROM users'));
-$c->submit('/registrieren', '/registrieren', $reg);
+$c->submit('/register', '/register', $reg);
 $mail = mails();
 ok('Hinweis aufs Postfach', $c->status === 200 && str_contains($c->body, 'Schau in dein Postfach'));
 ok('genau eine E-Mail an die Adresse', count($mail) === 1 && $mail[0]['to'] === 'nova@example.com' && $mail[0]['subject'] === 'Bestätige deine E-Mail-Adresse', json_encode(array_column($mail, 'subject')));
@@ -144,10 +150,10 @@ ok('Warteschlange ist geleert', !Db::value('SELECT COUNT(*) FROM mail_queue'));
 ok('unbestätigt: kein Newsletter', Newsletter::recipients() === 0);
 $c->get($link);
 ok('Link allein schaltet nicht frei', $c->status === 200 && Db::value('SELECT status FROM users') === 'pending');
-$c->submit($link, '/bestaetigen', ['token' => $token, 'password' => 'falsches passwort']);
+$c->submit($link, '/confirm', ['token' => $token, 'password' => 'falsches passwort']);
 ok('falsches Passwort schaltet nicht frei', $c->status === 422 && Db::value('SELECT status FROM users') === 'pending');
-$c->submit($link, '/bestaetigen', ['token' => $token, 'password' => PW, 'newsletter' => '1']);
-ok('freigeschaltet und angemeldet', $c->status === 303 && $c->get('/konto')->status === 200 && str_contains($c->body, 'NOVA'));
+$c->submit($link, '/confirm', ['token' => $token, 'password' => PW, 'newsletter' => '1']);
+ok('freigeschaltet und angemeldet', $c->status === 303 && $c->get('/account')->status === 200 && str_contains($c->body, 'NOVA'));
 ok('Einwilligung mit Wortlaut belegt', Db::value("SELECT wording FROM consents WHERE type = 'newsletter' AND granted = 1") === Newsletter::WORDING);
 ok('Einwilligung nennt das Mindestalter', str_contains(Newsletter::WORDING, 'mindestens 16 Jahre'));
 ok('Link gilt nur einmal', (new Client($base))->get($link)->status === 410);
@@ -156,148 +162,148 @@ $nova = $c;
 
 group('Keine Auskunft über vorhandene Konten');
 $c = new Client($base);
-$fresh = $c->submit('/registrieren', '/registrieren', ['name' => 'ANDERER', 'email' => 'neu@example.com'] + $reg)->body;
+$fresh = $c->submit('/register', '/register', ['name' => 'ANDERER', 'email' => 'neu@example.com'] + $reg)->body;
 mails();
-$known = $c->submit('/registrieren', '/registrieren', ['name' => 'FREMDER', 'email' => 'nova@example.com'] + $reg)->body;
+$known = $c->submit('/register', '/register', ['name' => 'FREMDER', 'email' => 'nova@example.com'] + $reg)->body;
 $strip = fn (string $s): string => (string) preg_replace('/[\w.]+@example\.com|value="[0-9a-f]+"/', '', $s);
 ok('gleiche Antwort bei bekannter Adresse', $strip($fresh) === $strip($known));
 $mail = mails();
 ok('Inhaber bekommt einen Hinweis', count($mail) === 1 && $mail[0]['subject'] === 'Du hast schon ein Konto');
-ok('Name ist danach genauso belegt', !$c->api('/name-frei?name=FREMDER')['free'] && !$c->api('/name-frei?name=ANDERER')['free']);
+ok('Name ist danach genauso belegt', !$c->api('/name-check?name=FREMDER')['free'] && !$c->api('/name-check?name=ANDERER')['free']);
 ok('Passwort von NOVA unverändert', password_verify(PW, Db::value("SELECT password_hash FROM users WHERE name = 'NOVA'")));
-$a = $c->submit('/passwort-vergessen', '/passwort-vergessen', ['email' => 'nova@example.com'])->body;
+$a = $c->submit('/forgot-password', '/forgot-password', ['email' => 'nova@example.com'])->body;
 $m1 = mails();
-$b = $c->submit('/passwort-vergessen', '/passwort-vergessen', ['email' => 'niemand@example.com'])->body;
+$b = $c->submit('/forgot-password', '/forgot-password', ['email' => 'niemand@example.com'])->body;
 ok('Passwort vergessen: gleiche Antwort, E-Mail nur an echtes Konto', $strip($a) === $strip($b) && count($m1) === 1 && mails() === []);
-$c->submit('/registrieren', '/registrieren', ['name' => 'N0VA', 'email' => 'dieb@example.com'] + $reg);
+$c->submit('/register', '/register', ['name' => 'N0VA', 'email' => 'dieb@example.com'] + $reg);
 ok('verwechselbarer Name abgelehnt', $c->status === 422 && str_contains($c->body, 'nicht verfügbar'));
 
 group('Fremde Adresse vorab registrieren');
 $attacker = new Client($base);
-$attacker->submit('/registrieren', '/registrieren', ['name' => 'ANGREIFER', 'email' => 'opfer@example.com', 'password' => 'passwort des angreifers']);
+$attacker->submit('/register', '/register', ['name' => 'ANGREIFER', 'email' => 'opfer@example.com', 'password' => 'passwort des angreifers']);
 $trap = mails()[0];
 $victim = new Client($base);
-$victim->submit(linkIn($trap), '/bestaetigen', ['token' => tokenIn($trap), 'password' => 'passwort des opfers']);
+$victim->submit(linkIn($trap), '/confirm', ['token' => tokenIn($trap), 'password' => 'passwort des opfers']);
 ok('Opfer kann das fremde Konto nicht versehentlich freischalten', $victim->status === 422 && Db::value("SELECT status FROM users WHERE email = 'opfer@example.com'") === 'pending');
-$victim->submit('/registrieren', '/registrieren', ['name' => 'OPFER', 'email' => 'opfer@example.com'] + $reg);
+$victim->submit('/register', '/register', ['name' => 'OPFER', 'email' => 'opfer@example.com'] + $reg);
 ok('eigene Registrierung ersetzt die fremde', Db::value("SELECT name FROM users WHERE email = 'opfer@example.com'") === 'OPFER' && $attacker->get(linkIn($trap))->status === 410);
 mails();
 
 group('Anmeldung');
 $c = new Client($base);
-$c->submit('/anmelden', '/anmelden', ['email' => 'nova@example.com', 'password' => 'falsch falsch']);
+$c->submit('/login', '/login', ['email' => 'nova@example.com', 'password' => 'falsch falsch']);
 $wrong = $c->body;
 ok('falsches Passwort', $c->status === 422);
-$c->submit('/anmelden', '/anmelden', ['email' => 'niemand@example.com', 'password' => 'falsch falsch']);
+$c->submit('/login', '/login', ['email' => 'niemand@example.com', 'password' => 'falsch falsch']);
 ok('unbekannte Adresse: gleiche Meldung', $strip($wrong) === $strip($c->body));
 $c->cookies['sid'] = str_repeat('a', 64);
-$c->submit('/anmelden', '/anmelden', ['email' => 'NOVA@example.com', 'password' => PW, 'next' => '//evil.example']);
-ok('angemeldet, fremdes Ziel ignoriert', $c->status === 303 && $c->location() === '/konto', $c->location());
+$c->submit('/login', '/login', ['email' => 'NOVA@example.com', 'password' => PW, 'next' => '//evil.example']);
+ok('angemeldet, fremdes Ziel ignoriert', $c->status === 303 && $c->location() === '/account', $c->location());
 ok('untergeschobene Sitzung nicht übernommen', $c->cookies['sid'] !== str_repeat('a', 64));
-$c2 = (new Client($base))->submit('/anmelden', '/anmelden', ['email' => 'nova@example.com', 'password' => PW, 'next' => '/spiele/testspiel']);
-ok('Rücksprung auf eigene Seite', $c2->location() === '/spiele/testspiel');
-$c2->submit('/konto', '/abmelden', []);
-ok('Abmelden beendet die Sitzung', $c2->get('/konto')->status === 303);
+$c2 = (new Client($base))->submit('/login', '/login', ['email' => 'nova@example.com', 'password' => PW, 'next' => '/games/testgame']);
+ok('Rücksprung auf eigene Seite', $c2->location() === '/games/testgame');
+$c2->submit('/account', '/logout', []);
+ok('Abmelden beendet die Sitzung', $c2->get('/account')->status === 303);
 $c3 = new Client($base);
-$c3->submit('/anmelden', '/anmelden', ['email' => 'neu@example.com', 'password' => PW]);
+$c3->submit('/login', '/login', ['email' => 'neu@example.com', 'password' => PW]);
 ok('unbestätigt: keine Anmeldung, neuer Link', !isset($c3->cookies['sid']) && count(mails()) === 1);
 Db::run('DELETE FROM rate_hits');
 $c4 = new Client($base);
 for ($i = 0; $i < 8; $i++) {
-    $c4->submit('/anmelden', '/anmelden', ['email' => 'nova@example.com', 'password' => 'geraten ' . $i]);
+    $c4->submit('/login', '/login', ['email' => 'nova@example.com', 'password' => 'geraten ' . $i]);
 }
-$c4->submit('/anmelden', '/anmelden', ['email' => 'nova@example.com', 'password' => PW]);
+$c4->submit('/login', '/login', ['email' => 'nova@example.com', 'password' => PW]);
 ok('nach 8 Fehlversuchen gesperrt, auch mit richtigem Passwort', $c4->status === 429);
 
 group('Formularschutz');
 $c = clone $nova;
-ok('ohne Token abgelehnt', $c->post('/konto/newsletter', [])->status === 403);
-$c->get('/konto');
+ok('ohne Token abgelehnt', $c->post('/account/newsletter', [])->status === 403);
+$c->get('/account');
 preg_match('/name="csrf" value="([0-9a-f]+)"/', $c->body, $m);
-ok('Token eines anderen Browsers abgelehnt', (new Client($base))->post('/abmelden', ['csrf' => $m[1]])->status === 403);
-ok('fremde Herkunft abgelehnt', $c->post('/konto/newsletter', ['csrf' => $m[1]], ['Origin' => 'https://evil.example'])->status === 403);
-ok('Sec-Fetch-Site cross-site abgelehnt', $c->post('/konto/newsletter', ['csrf' => $m[1]], ['Sec-Fetch-Site' => 'cross-site'])->status === 403);
+ok('Token eines anderen Browsers abgelehnt', (new Client($base))->post('/logout', ['csrf' => $m[1]])->status === 403);
+ok('fremde Herkunft abgelehnt', $c->post('/account/newsletter', ['csrf' => $m[1]], ['Origin' => 'https://evil.example'])->status === 403);
+ok('Sec-Fetch-Site cross-site abgelehnt', $c->post('/account/newsletter', ['csrf' => $m[1]], ['Sec-Fetch-Site' => 'cross-site'])->status === 403);
 ok('Newsletter unverändert', Newsletter::recipients() === 1);
-ok('Felder als Array stören nicht', $c->request('POST', '/anmelden', 'email[]=x&csrf[]=y', ['Content-Type' => 'application/x-www-form-urlencoded'])->status === 403);
+ok('Felder als Array stören nicht', $c->request('POST', '/login', 'email[]=x&csrf[]=y', ['Content-Type' => 'application/x-www-form-urlencoded'])->status === 403);
 
 group('Passwort zurücksetzen und ändern');
 $orbit = member('ORBIT', 'orbit@example.com');
 $c = new Client($base);
-$c->submit('/passwort-vergessen', '/passwort-vergessen', ['email' => 'orbit@example.com']);
+$c->submit('/forgot-password', '/forgot-password', ['email' => 'orbit@example.com']);
 $mail = mails()[0];
 ok('Feld zum Wiederholen', str_contains($c->get(linkIn($mail))->body, 'name="password_repeat"'));
-$c->submit(linkIn($mail), '/passwort-neu', ['token' => tokenIn($mail), 'password' => 'kurz', 'password_repeat' => 'kurz']);
+$c->submit(linkIn($mail), '/reset-password', ['token' => tokenIn($mail), 'password' => 'kurz', 'password_repeat' => 'kurz']);
 ok('schwaches Passwort abgelehnt, Link gilt weiter', $c->status === 422);
-$c->submit(linkIn($mail), '/passwort-neu', ['token' => tokenIn($mail), 'password' => 'neues langes passwort', 'password_repeat' => 'neues langes passwortt']);
+$c->submit(linkIn($mail), '/reset-password', ['token' => tokenIn($mail), 'password' => 'neues langes passwort', 'password_repeat' => 'neues langes passwortt']);
 ok('Wiederholung muss passen, Link gilt weiter', $c->status === 422 && str_contains($c->body, 'stimmen nicht überein'));
-$c->submit(linkIn($mail), '/passwort-neu', ['token' => tokenIn($mail), 'password' => 'neues langes passwort']);
+$c->submit(linkIn($mail), '/reset-password', ['token' => tokenIn($mail), 'password' => 'neues langes passwort']);
 ok('Wiederholung ist Pflicht', $c->status === 422);
-$c->submit(linkIn($mail), '/passwort-neu', ['token' => tokenIn($mail), 'password' => 'neues langes passwort', 'password_repeat' => 'neues langes passwort']);
+$c->submit(linkIn($mail), '/reset-password', ['token' => tokenIn($mail), 'password' => 'neues langes passwort', 'password_repeat' => 'neues langes passwort']);
 ok('neues Passwort gesetzt', $c->status === 200);
-ok('alle Geräte abgemeldet', $orbit->get('/konto')->status === 303);
+ok('alle Geräte abgemeldet', $orbit->get('/account')->status === 303);
 ok('Hinweis per E-Mail', (mails()[0]['subject'] ?? '') === 'Dein Passwort wurde geändert');
 ok('Link gilt nur einmal', $c->get(linkIn($mail))->status === 410);
-$orbit->submit('/anmelden', '/anmelden', ['email' => 'orbit@example.com', 'password' => PW]);
+$orbit->submit('/login', '/login', ['email' => 'orbit@example.com', 'password' => PW]);
 ok('altes Passwort geht nicht mehr', $orbit->status === 422);
-$orbit->submit('/anmelden', '/anmelden', ['email' => 'orbit@example.com', 'password' => 'neues langes passwort']);
-$other = (new Client($base))->submit('/anmelden', '/anmelden', ['email' => 'orbit@example.com', 'password' => 'neues langes passwort']);
-ok('Feld zum Wiederholen', str_contains($orbit->get('/konto')->body, 'name="password_repeat"'));
-$orbit->submit('/konto', '/konto/passwort', ['current' => 'falsch', 'password' => PW . '!', 'password_repeat' => PW . '!']);
+$orbit->submit('/login', '/login', ['email' => 'orbit@example.com', 'password' => 'neues langes passwort']);
+$other = (new Client($base))->submit('/login', '/login', ['email' => 'orbit@example.com', 'password' => 'neues langes passwort']);
+ok('Feld zum Wiederholen', str_contains($orbit->get('/account')->body, 'name="password_repeat"'));
+$orbit->submit('/account', '/account/password', ['current' => 'falsch', 'password' => PW . '!', 'password_repeat' => PW . '!']);
 ok('Ändern braucht das aktuelle Passwort', $orbit->status === 422);
-$orbit->submit('/konto', '/konto/passwort', ['current' => 'neues langes passwort', 'password' => PW . '!', 'password_repeat' => PW . '?']);
+$orbit->submit('/account', '/account/password', ['current' => 'neues langes passwort', 'password' => PW . '!', 'password_repeat' => PW . '?']);
 ok('Wiederholung muss passen', $orbit->status === 422 && str_contains($orbit->body, 'stimmen nicht überein'));
-$orbit->submit('/konto', '/konto/passwort', ['current' => 'neues langes passwort', 'password' => PW . '!']);
+$orbit->submit('/account', '/account/password', ['current' => 'neues langes passwort', 'password' => PW . '!']);
 ok('Wiederholung ist Pflicht', $orbit->status === 422);
-$orbit->submit('/konto', '/konto/passwort', ['current' => 'neues langes passwort', 'password' => 'elf zeichen', 'password_repeat' => 'elf zeichen']);
+$orbit->submit('/account', '/account/password', ['current' => 'neues langes passwort', 'password' => 'elf zeichen', 'password_repeat' => 'elf zeichen']);
 ok('auch beim Ändern mindestens 12 Zeichen', $orbit->status === 422 && str_contains($orbit->body, 'mindestens 12 Zeichen'));
-$orbit->submit('/konto', '/konto/passwort', ['current' => 'neues langes passwort', 'password' => PW . '!', 'password_repeat' => PW . '!']);
-ok('geändert, dieses Gerät bleibt angemeldet, andere nicht', $orbit->get('/konto')->status === 200 && $other->get('/konto')->status === 303);
+$orbit->submit('/account', '/account/password', ['current' => 'neues langes passwort', 'password' => PW . '!', 'password_repeat' => PW . '!']);
+ok('geändert, dieses Gerät bleibt angemeldet, andere nicht', $orbit->get('/account')->status === 200 && $other->get('/account')->status === 303);
 mails();
 
 group('E-Mail-Adresse ändern');
-$orbit->submit('/konto', '/konto/email', ['current' => PW . '!', 'email' => 'orbit-neu@example.com']);
+$orbit->submit('/account', '/account/email', ['current' => PW . '!', 'email' => 'orbit-neu@example.com']);
 $mail = mails();
 ok('Link an die neue, Hinweis an die alte Adresse', array_column($mail, 'to') === ['orbit-neu@example.com', 'orbit@example.com']);
 ok('alte Adresse gilt bis zur Bestätigung', (bool) Db::value("SELECT 1 FROM users WHERE email = 'orbit@example.com'"));
 $c = new Client($base);
-$c->submit(linkIn($mail[0]), '/email-bestaetigen', ['token' => tokenIn($mail[0])]);
+$c->submit(linkIn($mail[0]), '/confirm-email', ['token' => tokenIn($mail[0])]);
 ok('neue Adresse übernommen', $c->status === 200 && (bool) Db::value("SELECT 1 FROM users WHERE email = 'orbit-neu@example.com'"));
-$orbit->submit('/konto', '/konto/email', ['current' => PW . '!', 'email' => 'nova@example.com']);
-ok('vergebene Adresse: gleiche Antwort', $orbit->location() === '/konto?m=email' && !Db::value("SELECT COUNT(*) FROM tokens WHERE purpose = 'email'"));
+$orbit->submit('/account', '/account/email', ['current' => PW . '!', 'email' => 'nova@example.com']);
+ok('vergebene Adresse: gleiche Antwort', $orbit->location() === '/account?m=email' && !Db::value("SELECT COUNT(*) FROM tokens WHERE purpose = 'email'"));
 mails();
 
 group('Zwei-Faktor-Anmeldung');
 ok('Testwert aus RFC 6238', Totp::code('GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ', intdiv(1111111109, 30)) === '081804');
-$orbit->submit('/konto', '/konto/zwei-faktor', ['current' => PW . '!']);
+$orbit->submit('/account', '/account/two-factor', ['current' => PW . '!']);
 preg_match('/class="secret">([A-Z2-7 ]+)</', $orbit->body, $m);
 $secret = str_replace(' ', '', $m[1] ?? '');
 $box = (string) Db::value("SELECT totp_pending FROM users WHERE name = 'ORBIT'");
 ok('Schlüssel verschlüsselt gespeichert', strlen($secret) === 32 && !str_contains($box, $secret) && Crypto::decrypt('totp', $box) === $secret);
 preg_match('/name="csrf" value="([0-9a-f]+)"/', $orbit->body, $t);
-$orbit->post('/konto/zwei-faktor/ein', ['csrf' => $t[1], 'code' => '000000']);
+$orbit->post('/account/two-factor/enable', ['csrf' => $t[1], 'code' => '000000']);
 ok('falscher Code abgelehnt', $orbit->status === 422);
 $code = Totp::code($secret, intdiv(time(), 30));
-$orbit->post('/konto/zwei-faktor/ein', ['csrf' => $t[1], 'code' => $code]);
+$orbit->post('/account/two-factor/enable', ['csrf' => $t[1], 'code' => $code]);
 preg_match_all('/<li>((?:[0-9a-f]{4}-){3}[0-9a-f]{4})</', $orbit->body, $codes);
 ok('eingeschaltet, zehn Wiederherstellungscodes', count($codes[1]) === 10);
 $c = new Client($base);
 $login = ['email' => 'orbit-neu@example.com', 'password' => PW . '!'];
-$c->submit('/anmelden', '/anmelden', $login);
-ok('Passwort allein reicht nicht', !isset($c->cookies['sid']) && $c->get('/konto')->status === 303);
+$c->submit('/login', '/login', $login);
+ok('Passwort allein reicht nicht', !isset($c->cookies['sid']) && $c->get('/account')->status === 303);
 $mfa = function (Client $c, string $code) use ($login): Client {
-    $c->submit('/anmelden', '/anmelden', $login);
+    $c->submit('/login', '/login', $login);
     preg_match('/name="csrf" value="([0-9a-f]+)"/', $c->body, $m);
-    return $c->post('/anmelden/code', ['csrf' => $m[1], 'code' => $code]);
+    return $c->post('/login/code', ['csrf' => $m[1], 'code' => $code]);
 };
 ok('schon benutzter Code gilt nicht noch einmal', $mfa($c, $code)->status === 422);
-ok('Wiederherstellungscode gilt', $mfa($c, $codes[1][0])->status === 303 && $c->get('/konto')->status === 200);
+ok('Wiederherstellungscode gilt', $mfa($c, $codes[1][0])->status === 303 && $c->get('/account')->status === 200);
 ok('aber nur einmal', $mfa(new Client($base), $codes[1][0])->status === 422);
 Db::run("UPDATE users SET totp_last_step = 0 WHERE name = 'ORBIT'");
 ok('App-Code gilt', $mfa(new Client($base), Totp::code($secret, intdiv(time(), 30)))->status === 303);
 mails();
 
 group('Spiele-Schnittstelle: Gäste');
-$api = '/play/testspiel/api';
+$api = '/play/testgame/api';
 $guest = new Client($base);
 ok('me ohne Konto', $guest->api("$api/me.php")['member'] === false);
 $run = $guest->api("$api/start.php", [])['run'] ?? '';
@@ -350,17 +356,17 @@ ok('jeder Spieler steht nur einmal in der Liste', count($r['scores']) === 1);
 ok('exklusives Level: Titel für alle, Inhalt nur mit Konto', $guest->api("$api/exclusive.php")['exclusive'][0]['title'] === 'Bonuslevel' && $guest->api("$api/exclusive.php?id=bonus")['error'] === 'login' && !str_contains($guest->body, 'geheim'));
 ok('mit Konto abrufbar', $nova->api("$api/exclusive.php?id=bonus")['level'] === ['map' => 'geheim']);
 ok('kein Ausbruch aus dem Ordner', $nova->api("$api/exclusive.php?id=../game")['error'] === 'not_found');
-ok('Spielseite zeigt die Listen', str_contains($nova->get('/spiele/testspiel')->body, 'Mit Speicherpunkten') && str_contains($nova->body, '3.300'));
+ok('Spielseite zeigt die Listen', str_contains($nova->get('/games/testgame')->body, 'Mit Speicherpunkten') && str_contains($nova->body, '3.300'));
 
 group('Verwaltung');
 ok('für andere unsichtbar', $nova->get('/admin')->status === 404);
 $chef = member('CHEF', 'chef@example.com', true);
 ok('ohne Zwei-Faktor gesperrt', $chef->get('/admin')->status === 403);
-$chef->submit('/konto', '/konto/zwei-faktor', ['current' => PW]);
+$chef->submit('/account', '/account/two-factor', ['current' => PW]);
 preg_match('/class="secret">([A-Z2-7 ]+)</', $chef->body, $m);
 preg_match('/name="csrf" value="([0-9a-f]+)"/', $chef->body, $t);
-$chef->post('/konto/zwei-faktor/ein', ['csrf' => $t[1], 'code' => Totp::code(str_replace(' ', '', $m[1]), intdiv(time(), 30))]);
-foreach (['/admin', '/admin/spieler?q=nova', '/admin/highscores', '/admin/newsletter', '/admin/newsletter/neu'] as $p) {
+$chef->post('/account/two-factor/enable', ['csrf' => $t[1], 'code' => Totp::code(str_replace(' ', '', $m[1]), intdiv(time(), 30))]);
+foreach (['/admin', '/admin/players?q=nova', '/admin/highscores', '/admin/newsletter', '/admin/newsletter/new'] as $p) {
     ok("$p antwortet", $chef->get($p)->status === 200, "Status $chef->status");
 }
 mails();
@@ -368,7 +374,7 @@ mails();
 group('Newsletter');
 member('LESER EINS', 'leser1@example.com', true);
 member('LESER ZWEI', 'leser2@example.com', true);
-$chef->submit('/admin/newsletter/neu', '/admin/newsletter/neu', ['action' => 'speichern', 'subject' => 'Neues Spiel für {{name}}', 'body' => "# Hallo {{name}}\n\n**Neu:** [Testspiel](https://example.com/spiel)\n\n<script>alert(1)</script>"]);
+$chef->submit('/admin/newsletter/new', '/admin/newsletter/new', ['action' => 'save', 'subject' => 'Neues Spiel für {{name}}', 'body' => "# Hallo {{name}}\n\n**Neu:** [Testspiel](https://example.com/spiel)\n\n<script>alert(1)</script>"]);
 $path = strtok($chef->location(), '?');
 ok('Entwurf gespeichert', (bool) preg_match('#^/admin/newsletter/\d+$#', $path));
 ok('Vorschau maskiert HTML', str_contains($chef->get($path)->body, '&lt;script&gt;') && !str_contains($chef->body, '<script>alert'));
@@ -376,53 +382,57 @@ $fields = ['subject' => 'Neues Spiel für {{name}}', 'body' => "# Hallo {{name}}
 $chef->submit($path, $path, ['action' => 'test'] + $fields);
 $mail = mails();
 ok('Test geht nur an mich', count($mail) === 1 && $mail[0]['to'] === 'chef@example.com' && str_starts_with($mail[0]['subject'], '[Test]'));
-$chef->submit($path, $path, ['action' => 'senden'] + $fields);
+$chef->submit($path, $path, ['action' => 'send'] + $fields);
 ok('ohne Häkchen kein Versand', $chef->status === 422 && !Db::value('SELECT COUNT(*) FROM mail_queue'));
-$chef->submit($path, $path, ['action' => 'senden', 'sure' => '1'] + $fields);
-$chef->submit('/admin/newsletter', $path, ['action' => 'senden', 'sure' => '1'] + $fields);
+$chef->submit($path, $path, ['action' => 'send', 'sure' => '1'] + $fields);
+$chef->submit('/admin/newsletter', $path, ['action' => 'send', 'sure' => '1'] + $fields);
 ok('vier Empfänger, zweiter Klick wirkungslos', (int) Db::value('SELECT COUNT(*) FROM mail_queue') === 4 && $chef->status === 409);
 ok('Cron braucht den Schlüssel', (new Client($base))->get('/cron/falsch')->status === 404);
-$cron = fn () => (new Client($base))->get('/cron/cron-schluessel-fuer-tests');
+$cron = fn () => (new Client($base))->get('/cron/test-cron-key-for-tests');
 $cron();
 $first = mails();
 ok('erste Portion: zwei E-Mails', count($first) === 2);
 ok('persönlich und mit Abmeldelink', $first[0]['subject'] === 'Neues Spiel für NOVA' && str_contains($first[0]['text'], 'Hallo NOVA') && str_contains($first[0]['raw'], 'List-Unsubscribe-Post: List-Unsubscribe=One-Click'));
-// Jemand meldet sich ab, während der Versand läuft: Ein-Klick-Abmeldung, wie Gmail sie schickt
+// Someone unsubscribes while sending is in progress: one-click unsubscribe, the way Gmail sends it
 $leser2 = Db::value("SELECT id FROM users WHERE name = 'LESER ZWEI'");
 $url = substr(Newsletter::unsubscribeUrl((int) $leser2), strlen($base));
 ok('Abmeldelink allein ändert nichts', (new Client($base))->get($url)->status === 200 && Newsletter::recipients() === 4);
 ok('Ein-Klick-Abmeldung', (new Client($base))->post($url, ['List-Unsubscribe' => 'One-Click'])->status === 200 && Newsletter::recipients() === 3);
-ok('gefälschter Abmeldelink', (new Client($base))->post('/newsletter/abmelden?u=1&t=' . str_repeat('0', 64), [])->status === 404);
+ok('gefälschter Abmeldelink', (new Client($base))->post('/newsletter/unsubscribe?u=1&t=' . str_repeat('0', 64), [])->status === 404);
 $cron();
 $second = mails();
 ok('zweite Portion ohne den Abgemeldeten', array_column($second, 'to') === ['leser1@example.com'], json_encode(array_column($second, 'to')));
 $issue = Db::one('SELECT * FROM newsletters');
 ok('Ausgabe abgeschlossen', $issue['status'] === 'sent' && [$issue['recipients'], $issue['sent'], $issue['skipped'], $issue['failed']] == [4, 3, 1, 0]);
+$leser1 = (int) Db::value("SELECT id FROM users WHERE name = 'LESER EINS'");
+$old = str_replace('/newsletter/unsubscribe', '/newsletter/abmelden', substr(Newsletter::unsubscribeUrl($leser1), strlen($base)));
+ok('Ein-Klick-Abmeldung aus einem älteren Newsletter', (new Client($base))->post($old, ['List-Unsubscribe' => 'One-Click'])->status === 200
+    && !Db::value('SELECT newsletter FROM users WHERE id = ?', [$leser1]));
 $cron();
 ok('niemand bekommt sie doppelt', mails() === []);
 ok('Abmeldung belegt', Db::value('SELECT granted FROM consents WHERE user_id = ? ORDER BY id DESC LIMIT 1', [$leser2]) == 0);
 
 group('Spieler verwalten');
 $id = Db::value("SELECT id FROM users WHERE name = 'ORBIT'");
-$chef->submit('/admin/spieler', "/admin/spieler/$id", ['action' => 'sperren']);
-ok('gesperrt und abgemeldet', $orbit->get('/konto')->status === 303);
-$chef->submit('/admin/spieler', "/admin/spieler/$id", ['action' => 'umbenennen', 'name' => 'NOVA']);
+$chef->submit('/admin/players', "/admin/players/$id", ['action' => 'block']);
+ok('gesperrt und abgemeldet', $orbit->get('/account')->status === 303);
+$chef->submit('/admin/players', "/admin/players/$id", ['action' => 'rename', 'name' => 'NOVA']);
 ok('kein doppelter Name beim Umbenennen', str_contains($chef->location(), 'm=name'));
 $own = Db::value("SELECT id FROM users WHERE name = 'CHEF'");
-$chef->submit('/admin/spieler', "/admin/spieler/$own", ['action' => 'loeschen']);
+$chef->submit('/admin/players', "/admin/players/$own", ['action' => 'delete']);
 ok('eigenes Konto geschützt', (bool) Db::value("SELECT 1 FROM users WHERE name = 'CHEF'"));
-ok('Spieler kann keine Verwaltungsaktion auslösen', $nova->submit('/konto', "/admin/spieler/$own", ['action' => 'sperren'])->status === 404);
+ok('Spieler kann keine Verwaltungsaktion auslösen', $nova->submit('/account', "/admin/players/$own", ['action' => 'block'])->status === 404);
 $score = Db::value('SELECT id FROM scores WHERE user_id IS NOT NULL ORDER BY score DESC LIMIT 1');
 $chef->submit('/admin/highscores', "/admin/highscores/$score", []);
 ok('Highscore gelöscht und protokolliert', !Db::value('SELECT 1 FROM scores WHERE id = ?', [$score]) && (int) Db::value('SELECT COUNT(*) FROM audit_log') >= 3);
 
 group('Auskunft und Löschen');
-$data = $nova->get('/konto/daten');
+$data = $nova->get('/account/data');
 ok('Datenexport ohne Geheimnisse', str_contains($data->body, 'nova@example.com') && str_contains($data->body, '"highscores"') && !str_contains($data->body, 'argon2') && !str_contains($data->body, 'ip_hash'));
-$nova->submit('/konto', '/konto/loeschen', ['current' => 'falsch']);
+$nova->submit('/account', '/account/delete', ['current' => 'falsch']);
 ok('Löschen braucht das Passwort', $nova->status === 422);
 $nid = Db::value("SELECT id FROM users WHERE name = 'NOVA'");
-$nova->submit('/konto', '/konto/loeschen', ['current' => PW]);
+$nova->submit('/account', '/account/delete', ['current' => PW]);
 $left = 0;
 foreach (['scores', 'saves', 'sessions', 'consents', 'runs', 'tokens'] as $t) {
     $left += (int) Db::value("SELECT COUNT(*) FROM $t WHERE user_id = ?", [$nid]);
@@ -433,32 +443,32 @@ ok('Abschied per E-Mail', (mails()[0]['subject'] ?? '') === 'Dein Konto wurde ge
 
 group('Einladungen');
 $invite = function (string $email, string $lang = 'de', string $message = '') use ($chef): string {
-    $chef->submit('/admin/einladungen', '/admin/einladungen', ['action' => 'einladen', 'email' => $email, 'lang' => $lang, 'message' => $message]);
+    $chef->submit('/admin/invites', '/admin/invites', ['action' => 'invite', 'email' => $email, 'lang' => $lang, 'message' => $message]);
     return linkIn(mails()[0] ?? ['text' => '']);
 };
-ok('nur für die Verwaltung', (new Client($base))->get('/admin/einladungen')->status !== 200 && $chef->get('/admin/einladungen')->status === 200);
-$chef->submit('/admin/einladungen', '/admin/einladungen', ['action' => 'einladen', 'email' => 'keine-adresse', 'lang' => 'de']);
+ok('nur für die Verwaltung', (new Client($base))->get('/admin/invites')->status !== 200 && $chef->get('/admin/invites')->status === 200);
+$chef->submit('/admin/invites', '/admin/invites', ['action' => 'invite', 'email' => 'keine-adresse', 'lang' => 'de']);
 ok('ungültige Adresse abgelehnt', $chef->status === 422 && !Db::value('SELECT COUNT(*) FROM invites'));
-$chef->submit('/admin/einladungen', '/admin/einladungen', ['action' => 'einladen', 'email' => 'leser1@example.com', 'lang' => 'de']);
+$chef->submit('/admin/invites', '/admin/invites', ['action' => 'invite', 'email' => 'leser1@example.com', 'lang' => 'de']);
 ok('keine Einladung an vorhandene Konten', $chef->status === 422 && str_contains($chef->body, 'schon ein Konto') && mails() === []);
-$chef->submit('/admin/einladungen', '/admin/einladungen', ['action' => 'einladen', 'email' => ' Gast@Example.com ', 'lang' => 'fr', 'message' => "Salut Max,\nvoici ton accès <b>test</b>."]);
+$chef->submit('/admin/invites', '/admin/invites', ['action' => 'invite', 'email' => ' Gast@Example.com ', 'lang' => 'fr', 'message' => "Salut Max,\nvoici ton accès <b>test</b>."]);
 $mail = mails()[0] ?? ['to' => '', 'subject' => '', 'text' => ''];
-ok('Einladung in der gewählten Sprache', $chef->location() === '/admin/einladungen?m=eingeladen' && $mail['to'] === 'gast@example.com' && $mail['subject'] === 'Invitation à Dobital Games', $mail['subject']);
+ok('Einladung in der gewählten Sprache', $chef->location() === '/admin/invites?m=invited' && $mail['to'] === 'gast@example.com' && $mail['subject'] === 'Invitation à Dobital Games', $mail['subject']);
 ok('mit persönlicher Zeile', str_contains($mail['text'], 'Salut Max, voici ton accès <b>test</b>.'));
 ok('Protokoll ohne volle Adresse', Db::value("SELECT target FROM audit_log WHERE action = 'Einladung verschickt'") === 'g…@example.com');
 $first = linkIn($mail);
 $link = $invite('gast@example.com', 'en');
-ok('neue Einladung ersetzt die alte', str_starts_with($link, '/registrieren?einladung=') && $link !== $first && (int) Db::value('SELECT COUNT(*) FROM invites') === 1);
+ok('neue Einladung ersetzt die alte', str_starts_with($link, '/register?invite=') && $link !== $first && (int) Db::value('SELECT COUNT(*) FROM invites') === 1);
 $g = new Client($base);
 ok('alter Link gilt nicht mehr', $g->get($first)->status === 410);
 $g->get($link);
 ok('Formular mit fester Adresse in der Sprache der Einladung', $g->status === 200 && str_contains($g->body, 'value="gast@example.com"') && str_contains($g->body, 'readonly') && str_contains($g->body, '<html lang="en"'));
 $token = substr($link, -64);
-$g->submit($link, '/registrieren', ['einladung' => $token, 'name' => 'Maxi', 'password' => 'kurz']);
+$g->submit($link, '/register', ['invite' => $token, 'name' => 'Maxi', 'password' => 'kurz']);
 ok('Regeln gelten auch mit Einladung', $g->status === 422 && str_contains($g->body, 'readonly'));
-$g->submit($link, '/registrieren', ['einladung' => $token, 'name' => 'Maxi', 'password' => PW, 'newsletter' => '1', 'email' => 'fremd@example.com']);
+$g->submit($link, '/register', ['invite' => $token, 'name' => 'Maxi', 'password' => PW, 'newsletter' => '1', 'email' => 'fremd@example.com']);
 $u = Users::byEmail('gast@example.com');
-ok('Konto sofort freigeschaltet und angemeldet', $g->location() === '/konto?m=willkommen' && $u && $u['status'] === 'active' && $u['verified_at'] !== null && $g->get('/konto')->status === 200, $g->location());
+ok('Konto sofort freigeschaltet und angemeldet', $g->location() === '/account?m=welcome' && $u && $u['status'] === 'active' && $u['verified_at'] !== null && $g->get('/account')->status === 200, $g->location());
 ok('Adresse aus der Einladung, nicht aus dem Formular', !Users::byEmail('fremd@example.com') && $u && $u['lang'] === 'en');
 ok('keine Bestätigungsmail nötig', mails() === []);
 ok('Newsletter mit Nachweis', $u && (int) $u['newsletter'] === 1
@@ -466,97 +476,97 @@ ok('Newsletter mit Nachweis', $u && (int) $u['newsletter'] === 1
 $row = Db::one('SELECT * FROM invites');
 ok('Einladung verbraucht, Adresse und Nachricht geleert', $u && $row['user_id'] == $u['id'] && $row['email'] === null && $row['message'] === '' && $row['accepted_at'] !== null);
 ok('Link nur einmal', (new Client($base))->get($link)->status === 410);
-ok('Verwaltung zeigt den Spieler', str_contains($chef->get('/admin/einladungen')->body, 'MAXI') && str_contains($chef->body, 'angenommen'));
+ok('Verwaltung zeigt den Spieler', str_contains($chef->get('/admin/invites')->body, 'MAXI') && str_contains($chef->body, 'angenommen'));
 
 $link = $invite('tester@example.com');
 $id = Db::value("SELECT id FROM invites WHERE email = 'tester@example.com'");
-// Ein angemeldeter Spieler ohne Admin-Rolle ($g) kommt an nichts davon heran: Die Seiten gibt es für ihn nicht
+// A logged-in player without the admin role ($g) can't reach any of this: the pages don't exist for them
 $before = [(int) Db::value('SELECT COUNT(*) FROM invites'), (string) Db::value('SELECT token_hash FROM invites WHERE id = ?', [$id])];
-preg_match('/name="csrf" value="([0-9a-f]+)"/', $g->get('/konto')->body, $t);
-ok('Spieler ohne Admin-Rolle: Seite unsichtbar', $g->get('/admin/einladungen')->status === 404);
-ok('Spieler ohne Admin-Rolle: kann nicht einladen', $g->post('/admin/einladungen', ['csrf' => $t[1], 'action' => 'einladen', 'email' => 'freund@example.com', 'lang' => 'de'])->status === 404);
-ok('Spieler ohne Admin-Rolle: kann nicht umschalten', $g->post('/admin/einladungen', ['csrf' => $t[1], 'action' => 'schliessen'])->status === 404 && Invites::open());
-ok('Spieler ohne Admin-Rolle: kann nicht erneut schicken oder zurückziehen', $g->post("/admin/einladungen/$id", ['csrf' => $t[1], 'action' => 'erneut'])->status === 404
-    && $g->post("/admin/einladungen/$id", ['csrf' => $t[1], 'action' => 'zurueckziehen'])->status === 404);
+preg_match('/name="csrf" value="([0-9a-f]+)"/', $g->get('/account')->body, $t);
+ok('Spieler ohne Admin-Rolle: Seite unsichtbar', $g->get('/admin/invites')->status === 404);
+ok('Spieler ohne Admin-Rolle: kann nicht einladen', $g->post('/admin/invites', ['csrf' => $t[1], 'action' => 'invite', 'email' => 'freund@example.com', 'lang' => 'de'])->status === 404);
+ok('Spieler ohne Admin-Rolle: kann nicht umschalten', $g->post('/admin/invites', ['csrf' => $t[1], 'action' => 'close'])->status === 404 && Invites::open());
+ok('Spieler ohne Admin-Rolle: kann nicht erneut schicken oder zurückziehen', $g->post("/admin/invites/$id", ['csrf' => $t[1], 'action' => 'resend'])->status === 404
+    && $g->post("/admin/invites/$id", ['csrf' => $t[1], 'action' => 'withdraw'])->status === 404);
 ok('Spieler ohne Admin-Rolle: nichts verändert, nichts verschickt', $before === [(int) Db::value('SELECT COUNT(*) FROM invites'), (string) Db::value('SELECT token_hash FROM invites WHERE id = ?', [$id])]
     && !Users::byEmail('freund@example.com') && !Db::value("SELECT COUNT(*) FROM invites WHERE email = 'freund@example.com'") && mails() === []);
-// Admin-Adresse mit richtigem Passwort, aber ohne den Code aus der App: noch nicht angemeldet
+// Admin address with the correct password but without the code from the app: not logged in yet
 $chef2 = new Client($base);
-$chef2->submit('/anmelden', '/anmelden', ['email' => 'chef@example.com', 'password' => PW]);
+$chef2->submit('/login', '/login', ['email' => 'chef@example.com', 'password' => PW]);
 preg_match('/name="csrf" value="([0-9a-f]+)"/', $chef2->body, $t);
-ok('Admin ohne Zwei-Faktor-Code: Seite gesperrt', str_contains($chef2->body, 'name="code"') && $chef2->get('/admin/einladungen')->location() === '/anmelden?next=%2Fadmin%2Feinladungen', $chef2->location());
-ok('Admin ohne Zwei-Faktor-Code: kann nicht einladen', $chef2->post('/admin/einladungen', ['csrf' => $t[1] ?? '', 'action' => 'einladen', 'email' => 'freund@example.com', 'lang' => 'de'])->status === 303
-    && str_starts_with($chef2->location(), '/anmelden') && !Db::value("SELECT COUNT(*) FROM invites WHERE email = 'freund@example.com'") && mails() === []);
-$chef->submit('/admin/einladungen', "/admin/einladungen/$id", ['action' => 'erneut']);
+ok('Admin ohne Zwei-Faktor-Code: Seite gesperrt', str_contains($chef2->body, 'name="code"') && $chef2->get('/admin/invites')->location() === '/login?next=%2Fadmin%2Finvites', $chef2->location());
+ok('Admin ohne Zwei-Faktor-Code: kann nicht einladen', $chef2->post('/admin/invites', ['csrf' => $t[1] ?? '', 'action' => 'invite', 'email' => 'freund@example.com', 'lang' => 'de'])->status === 303
+    && str_starts_with($chef2->location(), '/login') && !Db::value("SELECT COUNT(*) FROM invites WHERE email = 'freund@example.com'") && mails() === []);
+$chef->submit('/admin/invites', "/admin/invites/$id", ['action' => 'resend']);
 $again = linkIn(mails()[0] ?? ['text' => '']);
 ok('erneut schicken: neuer Link, alter ungültig', $again !== '' && $again !== $link && (new Client($base))->get($link)->status === 410);
 $id = Db::value("SELECT id FROM invites WHERE email = 'tester@example.com'");
-$chef->submit('/admin/einladungen', "/admin/einladungen/$id", ['action' => 'zurueckziehen']);
+$chef->submit('/admin/invites', "/admin/invites/$id", ['action' => 'withdraw']);
 ok('zurückgezogen', !Db::value("SELECT COUNT(*) FROM invites WHERE email = 'tester@example.com'") && (new Client($base))->get($again)->status === 410);
 $link = $invite('alt@example.com');
 Db::run("UPDATE invites SET expires_at = ? WHERE email = 'alt@example.com'", [Db::time(-60)]);
-ok('abgelaufen', (new Client($base))->get($link)->status === 410 && str_contains($chef->get('/admin/einladungen')->body, 'abgelaufen'));
+ok('abgelaufen', (new Client($base))->get($link)->status === 410 && str_contains($chef->get('/admin/invites')->body, 'abgelaufen'));
 
-(new Client($base))->submit('/registrieren', '/registrieren', ['name' => 'Halb', 'email' => 'halb@example.com', 'password' => PW]);
+(new Client($base))->submit('/register', '/register', ['name' => 'Halb', 'email' => 'halb@example.com', 'password' => PW]);
 mails();
 $link = $invite('halb@example.com');
 $h = new Client($base);
-$h->submit($link, '/registrieren', ['einladung' => substr($link, -64), 'name' => 'Ganz', 'password' => PW]);
+$h->submit($link, '/register', ['invite' => substr($link, -64), 'name' => 'Ganz', 'password' => PW]);
 $u = Users::byEmail('halb@example.com');
 ok('ersetzt ein unbestätigtes Konto', $u && $u['name'] === 'GANZ' && $u['status'] === 'active');
 
-$chef->submit('/admin/einladungen', '/admin/einladungen', ['action' => 'schliessen']);
+$chef->submit('/admin/invites', '/admin/invites', ['action' => 'close']);
 $c = new Client($base);
-ok('geschlossen: keine Links zur Registrierung', !str_contains($c->get('/')->body, 'href="/registrieren"') && !str_contains($c->get('/anmelden')->body, 'href="/registrieren"')
-    && !str_contains($c->get('/spiele/testspiel')->body, 'href="/registrieren"'));
-ok('geschlossen: Hinweis statt Formular', $c->get('/registrieren')->status === 403 && str_contains($c->body, 'nur mit Einladung'));
-$c->submit('/anmelden', '/registrieren', ['name' => 'Heimlich', 'email' => 'heimlich@example.com', 'password' => PW]);
+ok('geschlossen: keine Links zur Registrierung', !str_contains($c->get('/')->body, 'href="/register"') && !str_contains($c->get('/login')->body, 'href="/register"')
+    && !str_contains($c->get('/games/testgame')->body, 'href="/register"'));
+ok('geschlossen: Hinweis statt Formular', $c->get('/register')->status === 403 && str_contains($c->body, 'nur mit Einladung'));
+$c->submit('/login', '/register', ['name' => 'Heimlich', 'email' => 'heimlich@example.com', 'password' => PW]);
 ok('geschlossen: auch direkt kein Konto', $c->status === 403 && !Users::byEmail('heimlich@example.com') && mails() === []);
 $link = $invite('beta@example.com');
 $b = new Client($base);
-$b->submit($link, '/registrieren', ['einladung' => substr($link, -64), 'name' => 'Beta', 'password' => PW]);
-ok('geschlossen: mit Einladung geht es', $b->location() === '/konto?m=willkommen');
-$chef->submit('/admin/einladungen', '/admin/einladungen', ['action' => 'oeffnen']);
-ok('wieder offen', $c->get('/registrieren')->status === 200 && str_contains($c->get('/')->body, 'href="/registrieren"'));
+$b->submit($link, '/register', ['invite' => substr($link, -64), 'name' => 'Beta', 'password' => PW]);
+ok('geschlossen: mit Einladung geht es', $b->location() === '/account?m=welcome');
+$chef->submit('/admin/invites', '/admin/invites', ['action' => 'open']);
+ok('wieder offen', $c->get('/register')->status === 200 && str_contains($c->get('/')->body, 'href="/register"'));
 ok('Umschalten im Protokoll', (int) Db::value("SELECT COUNT(*) FROM audit_log WHERE action LIKE 'Registrierung%'") === 2);
 
 group('Sprachen');
 ok('Browsersprache wird erkannt', Lang::negotiate('fr-CH, fr;q=0.9, en;q=0.8') === 'fr' && Lang::negotiate('es, en-GB;q=0.7') === 'en'
     && Lang::negotiate('en;q=0.2, de;q=0.9') === 'de' && Lang::negotiate('') === 'de' && Lang::negotiate('es') === 'de');
 $c = new Client($base);
-$c->request('GET', '/anmelden', null, ['Accept-Language' => 'fr-FR,fr;q=0.9']);
+$c->request('GET', '/login', null, ['Accept-Language' => 'fr-FR,fr;q=0.9']);
 ok('ohne Wahl gilt die Browsersprache', str_contains($c->body, '<html lang="fr"') && str_contains($c->body, "Mot de passe oublié\u{202F}?"));
-$c->get('/sprache/en?zurueck=' . rawurlencode('/anmelden?next=/konto'));
-ok('Sprachwechsel führt auf dieselbe Seite zurück', $c->status === 303 && $c->location() === '/anmelden?next=/konto' && ($c->cookies['lang'] ?? '') === 'en', $c->location());
-$c->request('GET', '/anmelden', null, ['Accept-Language' => 'fr']);
+$c->get('/language/en?back=' . rawurlencode('/login?next=/account'));
+ok('Sprachwechsel führt auf dieselbe Seite zurück', $c->status === 303 && $c->location() === '/login?next=/account' && ($c->cookies['lang'] ?? '') === 'en', $c->location());
+$c->request('GET', '/login', null, ['Accept-Language' => 'fr']);
 ok('gewählte Sprache geht vor', str_contains($c->body, '<html lang="en"') && str_contains($c->body, 'Forgot your password?'));
-ok('kein Sprung auf fremde Seiten', $c->get('/sprache/de?zurueck=//example.com')->location() === '/' && $c->get('/sprache/de?zurueck=https://example.com/')->location() === '/'
-    && $c->get('/sprache/de?zurueck=' . rawurlencode('/\\example.com'))->location() === '/');
-ok('unbekannte Sprache', $c->get('/sprache/xx')->status === 404);
-$c->get('/sprache/en');
-ok('Datenschutz in eigener Fassung', str_contains($c->get('/datenschutz')->body, '<h1>Privacy</h1>') && str_contains($c->body, 'German version of this page is the binding one'));
+ok('kein Sprung auf fremde Seiten', $c->get('/language/de?back=//example.com')->location() === '/' && $c->get('/language/de?back=https://example.com/')->location() === '/'
+    && $c->get('/language/de?back=' . rawurlencode('/\\example.com'))->location() === '/');
+ok('unbekannte Sprache', $c->get('/language/xx')->status === 404);
+$c->get('/language/en');
+ok('Datenschutz in eigener Fassung', str_contains($c->get('/privacy')->body, '<h1>Privacy</h1>') && str_contains($c->body, 'German version of this page is the binding one'));
 ok('Fehlerseiten übersetzt', $c->get('/gibts-nicht')->status === 404 && str_contains($c->body, 'Not found'));
-ok('Spieltexte je Sprache', str_contains($c->get('/spiele/testspiel')->body, 'Good to know') && str_contains($c->get('/')->body, 'Create account'));
+ok('Spieltexte je Sprache', str_contains($c->get('/games/testgame')->body, 'Good to know') && str_contains($c->get('/')->body, 'Create account'));
 ok('Zahlen nach Sprache', View::number(186335) === '186.335' && Lang::with('en', fn () => View::number(186335)) === '186,335'
     && Lang::with('fr', fn () => View::number(186335)) === "186\u{202F}335");
 ok('französische Satzzeichen', Lang::with('fr', fn () => t('Noch kein Konto?')) === "Pas encore de compte\u{202F}?" && Lang::current() === 'de');
 
 $ada = new Client($base);
-$ada->get('/sprache/en');
-$ada->submit('/registrieren', '/registrieren', ['name' => 'Ada', 'email' => 'ada@example.com', 'password' => PW, 'newsletter' => '1']);
+$ada->get('/language/en');
+$ada->submit('/register', '/register', ['name' => 'Ada', 'email' => 'ada@example.com', 'password' => PW, 'newsletter' => '1']);
 $mail = array_values(array_filter(mails(), fn ($m) => $m['to'] === 'ada@example.com'))[0] ?? ['subject' => '', 'text' => '', 'raw' => ''];
 ok('Bestätigung in der Sprache der Registrierung', $mail['subject'] === 'Confirm your email address' && str_contains($mail['text'], 'Hi ADA,') && str_contains($mail['text'], 'Legal notice:'), $mail['subject']);
 ok('Konto merkt sich die Sprache', Db::value("SELECT lang FROM users WHERE name = 'ADA'") === 'en');
 $link = linkIn($mail);
-$ada->submit($link, '/bestaetigen', ['token' => substr($link, -64), 'password' => PW, 'newsletter' => '1']);
-ok('Hinweis nach dem Freischalten übersetzt', str_contains($ada->get('/konto?m=willkommen')->body, 'Welcome! Your account is activated.'));
+$ada->submit($link, '/confirm', ['token' => substr($link, -64), 'password' => PW, 'newsletter' => '1']);
+ok('Hinweis nach dem Freischalten übersetzt', str_contains($ada->get('/account?m=welcome')->body, 'Welcome! Your account is activated.'));
 ok('Einwilligung im gezeigten Wortlaut gespeichert', Db::value("SELECT c.wording FROM consents c JOIN users u ON u.id = c.user_id WHERE u.name = 'ADA' AND c.granted = 1") === Lang::dict('en')[Newsletter::WORDING]);
 $home = $ada->get('/')->body;
 ok('Kopfzeile mit Symbolen', str_contains($home, 'aria-label="Your account: ADA"') && str_contains($home, 'aria-label="Log out"') && str_contains($home, 'data-theme-toggle') && !str_contains($home, '>Log out<'));
 ok('Begrüßung für alle Tageszeiten', str_contains($home, 'data-greeting data-name="ADA" data-hello="Hello, {name}" data-morning="Good morning, {name}" data-evening="Good evening, {name}"')
     && str_contains($home, 'Hello, <span class="arcade">ADA</span>'));
 ok('keine Begrüßung für Gäste', !str_contains($c->get('/')->body, 'data-greeting'));
-$ada->get('/sprache/fr');
+$ada->get('/language/fr');
 ok('Sprachwechsel ändert die Sprache des Kontos', Db::value("SELECT lang FROM users WHERE name = 'ADA'") === 'fr');
 $issue = Newsletter::compose(['subject' => 'Neu', 'body' => 'Hallo {{name}}'], Users::byEmail('ada@example.com'));
 ok('Newsletter-Fuß in der Sprache des Empfängers', str_contains($issue['html'], 'Se désabonner de la newsletter') && str_contains($issue['text'], 'Mentions légales') && Lang::current() === 'de');

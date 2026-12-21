@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace Portal;
 
-// Zufallstoken, Prüfsummen mit Schlüssel und Verschlüsselung. Jeder Zweck bekommt einen eigenen Schlüssel.
+// Random tokens, keyed checksums and encryption. Every purpose gets its own key.
 final class Crypto
 {
     private static function key(string $purpose): string
@@ -16,7 +16,7 @@ final class Crypto
         return bin2hex(random_bytes(32));
     }
 
-    // Token stehen nur so in der Datenbank. Sie haben 256 Bit Zufall, ein schneller Hash genügt.
+    // This is how tokens are stored in the database. They have 256 bits of randomness, so a fast hash is enough.
     public static function hash(string $token): string
     {
         return hash('sha256', $token);

@@ -5,9 +5,9 @@ namespace Portal;
 
 use RuntimeException;
 
-// Spieleverzeichnis: Jedes Spiel hat games/<kürzel>/game.php mit seinen Angaben. Die Prüfregeln
-// (validate.php, gamedata.json) und die spielbaren Dateien (public/play/<kürzel>) stammen aus dem Build
-// des Spiels und kommen mit bin/import-game.php dazu.
+// Game directory: every game has games/<slug>/game.php with its details. The validation rules
+// (validate.php, gamedata.json) and the playable files (public/play/<slug>) come from the game's build
+// and are added with bin/import-game.php.
 final class Games
 {
     private static ?array $all = null;
@@ -51,15 +51,15 @@ final class Games
         return (int) max(array_column(self::data($slug)['levels'], 'level'));
     }
 
-    // Prüfregel des Spiels aufrufen: clean_stats, level_errors, level_score oder clean_name
+    // Call one of the game's validation rules: clean_stats, level_errors, level_score or clean_name
     public static function rule(array $game, string $rule, mixed ...$args): mixed
     {
         require_once Config::get('games_dir') . "/{$game['slug']}/validate.php";
         return ("{$game['prefix']}_$rule")(...$args);
     }
 
-    // Spielstand eines Speicherpunkts auf die erlaubten Felder und Wertebereiche bringen.
-    // $schema: Feld => [min, max] oder verschachtelt Feld => [Unterfeld => [min, max]]
+    // Reduce a save point's state to the allowed fields and value ranges.
+    // $schema: field => [min, max] or nested field => [subfield => [min, max]]
     public static function cleanState(array $schema, mixed $state): array
     {
         $clean = [];
@@ -77,7 +77,7 @@ final class Games
         return $entry['victory'] ? t('durchgespielt') : self::text($game, 'level_word') . ' ' . $entry['level'];
     }
 
-    // Text aus game.php in der aktuellen Sprache: entweder ein Text für alle oder ['de' => …, 'en' => …, 'fr' => …]
+    // Text from game.php in the current language: either one text for all or ['de' => …, 'en' => …, 'fr' => …]
     public static function text(array $game, string $key): mixed
     {
         return self::label($game[$key] ?? '');
@@ -88,7 +88,7 @@ final class Games
         return is_array($value) && isset($value['de']) ? $value[Lang::current()] ?? $value['de'] : $value;
     }
 
-    // Unter diesen Schlüsseln merken sich die Spiele ihre Sprache im Browser
+    // The keys under which the games store their language in the browser
     public static function langKeys(): array
     {
         return array_values(array_filter(array_column(self::all(), 'lang_key')));

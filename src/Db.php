@@ -9,7 +9,7 @@ use PDOStatement;
 use RuntimeException;
 use Throwable;
 
-// Datenbankzugriff: nur vorbereitete Statements, Zeiten immer in UTC.
+// Database access: prepared statements only, times always in UTC.
 final class Db
 {
     private static ?PDO $pdo = null;
@@ -77,7 +77,7 @@ final class Db
         return (int) ($e->errorInfo[1] ?? 0) === 1062;
     }
 
-    // UTC-Zeit im Datenbankformat, auf Wunsch verschoben um Sekunden
+    // UTC time in database format, optionally shifted by seconds
     public static function time(int $offset = 0): string
     {
         return gmdate('Y-m-d H:i:s', time() + $offset);
@@ -94,7 +94,7 @@ final class Db
         return $v === false ? null : (string) $v;
     }
 
-    // Tabellen anlegen und ändern: db/001_*.sql, db/002_*.sql … laufen je einmal, beim ersten Zugriff danach
+    // Create and alter tables: db/001_*.sql, db/002_*.sql … each run once, on the first access afterwards
     private static function migrate(PDO $pdo): void
     {
         $files = glob(PORTAL_ROOT . '/db/[0-9][0-9][0-9]_*.sql') ?: [];

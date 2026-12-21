@@ -1,6 +1,6 @@
 <?php
-// Nur für die Entwicklung: php -S localhost:8090 -t public bin/router.php
-// Bildet die Regeln aus public/.htaccess nach.
+// Development only: php -S localhost:8090 -t public bin/router.php
+// Mirrors the rules from public/.htaccess.
 $path = rawurldecode((string) parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH));
 $root = realpath(__DIR__ . '/../public');
 if (str_ends_with($path, '/') && is_file("$root$path/index.html")) {

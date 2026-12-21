@@ -5,14 +5,14 @@ namespace Portal;
 
 use Throwable;
 
-// Warteschlange für alle E-Mails. Einzelne Nachrichten (Bestätigung, Passwort …) gehen direkt nach der
-// Antwort an den Browser raus, Newsletter in Portionen per Cron. Fehlschläge werden später wiederholt.
+// Queue for all emails. Single messages (confirmation, password …) go out right after the
+// response to the browser, newsletters in batches via cron. Failures are retried later.
 final class MailQueue
 {
     private const MAX_ATTEMPTS = 5;
     private static bool $pending = false;
 
-    // Der Inhalt enthält Einmal-Links und liegt deshalb bis zum Versand verschlüsselt in der Datenbank
+    // The content contains one-time links and is therefore stored encrypted in the database until sent
     public static function push(string $to, string $subject, array $blocks): void
     {
         $payload = json_encode(['to' => $to, 'mail' => Mailer::compose($subject, $blocks)], JSON_THROW_ON_ERROR);
@@ -20,7 +20,7 @@ final class MailQueue
         self::$pending = true;
     }
 
-    // Nach der Antwort: die gerade entstandenen Nachrichten verschicken
+    // After the response: send the messages that were just created
     public static function flush(): void
     {
         if (self::$pending) {
@@ -29,7 +29,7 @@ final class MailQueue
         }
     }
 
-    // Verschickt fällige Nachrichten. Jede wird vorher reserviert, zwei gleichzeitige Läufe stören sich nicht.
+    // Sends due messages. Each one is reserved first, so two simultaneous runs don't interfere.
     public static function run(int $limit, bool $newsletters = true): int
     {
         $claim = bin2hex(random_bytes(16));
@@ -55,7 +55,7 @@ final class MailQueue
     {
         $data = json_decode((string) Crypto::decrypt('mail', (string) $row['payload']), true);
         if (!is_array($data)) {
-            return false; // app_key wurde geändert, nicht mehr lesbar
+            return false; // app_key was changed, no longer readable
         }
         Mailer::send($data['to'], $data['mail']);
         return true;
@@ -77,7 +77,7 @@ final class MailQueue
             self::done($row, 'failed');
             return;
         }
-        // 2, 8, 32, 128 Minuten warten
+        // wait 2, 8, 32, 128 minutes
         Db::run('UPDATE mail_queue SET attempts = ?, not_before = ?, claim = NULL, claimed_until = NULL, last_error = ? WHERE id = ?',
             [$attempts, Db::time(120 * 4 ** ($attempts - 1)), substr((string) preg_replace('/[^\x20-\x7e]/', '?', $e->getMessage()), 0, 190), $row['id']]);
     }

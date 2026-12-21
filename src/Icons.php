@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace Portal;
 
-// Symbole der Kopfzeile als SVG. Linien in der Textfarbe, damit sie im hellen und dunklen Design passen.
+// Header icons as SVG. Strokes use the text color so they fit both the light and the dark theme.
 final class Icons
 {
     private const PATHS = [
@@ -21,7 +21,7 @@ final class Icons
             . self::PATHS[$name] . '</svg>';
     }
 
-    // Fahnen für die Sprachwahl; Englisch zeigt den Union Jack
+    // Flags for the language menu; English shows the Union Jack
     public static function flag(string $lang): string
     {
         static $n = 0;

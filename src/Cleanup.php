@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace Portal;
 
-// Löscht, was nicht mehr gebraucht wird. Läuft per Cron und zur Sicherheit gelegentlich nach einer Anfrage.
+// Deletes what is no longer needed. Runs via cron and, to be safe, occasionally after a request.
 final class Cleanup
 {
     public static function run(): void

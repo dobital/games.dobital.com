@@ -1,4 +1,4 @@
-/* Farben aus dem Dobital-Logo (Blau, Ring), Münzgelb für das, was man drücken soll */
+/* Colors from the Dobital logo (blue, ring), coin yellow for whatever you should press */
 @font-face {
   font-family: 'Exo 2';
   src: url(fonts/exo2.woff2) format('woff2');
@@ -27,8 +27,8 @@
   --red: #b3261e;
   --green: #11703c;
   --radius: 10px;
-  --brand: #0062c4; /* Flächen mit weißer Schrift */
-  --night: #0b1f3a; /* Anzeigetafeln, Fuß, Schrift auf Gelb */
+  --brand: #0062c4; /* surfaces with white text */
+  --night: #0b1f3a; /* scoreboards, footer, text on yellow */
   --field: #fff;
   --field-line: #8fa9c6;
   --ok-bg: #dff3e6;
@@ -36,7 +36,7 @@
   --danger: #b3261e;
   --shadow: rgb(11 31 58 / 0.16);
 }
-/* Dunkles Design: gewählt über den Knopf oben oder vom System übernommen (theme.js) */
+/* Dark theme: chosen with the button at the top or taken from the system (theme.js) */
 :root[data-theme='dark'] {
   color-scheme: dark;
   --blue: #7cbcff;
@@ -134,7 +134,7 @@ img {
   padding: 8px 14px;
 }
 
-/* Kopf und Fuß */
+/* Header and footer */
 .top {
   background: var(--paper);
 }
@@ -174,7 +174,7 @@ img {
 [data-theme='dark'] .brand img {
   filter: brightness(1.9) saturate(0.85);
 }
-/* Symbolknöpfe: 44 px Fläche zum Tippen */
+/* Icon buttons: 44 px tap target */
 .icon {
   display: grid;
   place-items: center;
@@ -263,7 +263,7 @@ img {
   margin-right: 14px;
 }
 
-/* Knöpfe: gelb = Hauptaktion, mit Druckpunkt wie am Automaten */
+/* Buttons: yellow = main action, with a press effect like on an arcade machine */
 .btn {
   display: inline-block;
   border: 0;
@@ -323,7 +323,7 @@ img {
   color: var(--red);
 }
 
-/* Blauer Auftakt mit dem Ring aus dem Logo */
+/* Blue opener with the ring from the logo */
 .hero {
   position: relative;
   overflow: hidden;
@@ -343,7 +343,7 @@ img {
   font-size: 1.3rem;
   font-weight: 700;
 }
-/* Bis das Skript die Tageszeit kennt, bleibt der Platz frei, damit nichts springt */
+/* Until the script knows the time of day, the space stays reserved so nothing jumps */
 .js [data-greeting]:not([data-ready]) {
   visibility: hidden;
 }
@@ -382,7 +382,7 @@ img {
   font-weight: 600;
 }
 
-/* Spiele: Bildschirm, Beschriftung, Anzeigetafel */
+/* Games: screen, caption, scoreboard */
 .shelf {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr));
@@ -504,7 +504,7 @@ a.screen:hover img {
 .board .who {
   white-space: nowrap;
 }
-/* Schmale Tafel: erreichtes Level unter dem Namen */
+/* Narrow board: level reached below the name */
 @container (max-width: 400px) {
   .board li {
     grid-template-columns: 1.6em minmax(0, 1fr) auto;
@@ -568,7 +568,7 @@ a.screen:hover img {
   margin-bottom: 0.4em;
 }
 
-/* Formulare und Textseiten */
+/* Forms and text pages */
 .sheet {
   width: min(100% - 40px, 480px);
   margin: 48px auto 0;
@@ -634,7 +634,7 @@ input[aria-invalid='true'] {
 .hint + p {
   margin-top: 16px;
 }
-/* Hinweis unter der Überschrift, vor dem ersten Feld */
+/* Hint below the heading, before the first field */
 .hint.intro {
   margin: 0 0 24px;
 }
@@ -693,7 +693,7 @@ input[aria-invalid='true'] {
 .reveal input {
   padding-right: 56px !important;
 }
-/* Edge blendet sonst ein zweites Auge ein */
+/* Otherwise Edge shows a second eye */
 .reveal input::-ms-reveal {
   display: none;
 }
@@ -726,7 +726,7 @@ input[aria-invalid='true'] {
   columns: 2 220px;
 }
 
-/* Konto und Verwaltung */
+/* Account and admin area */
 .account,
 .admin {
   padding-top: 40px;
@@ -903,7 +903,7 @@ td form {
   align-items: center;
   max-width: none;
 }
-/* Einladungen */
+/* Invitations */
 .invite {
   max-width: 560px;
 }
@@ -943,7 +943,7 @@ td .soft {
 }
 .mail-preview {
   max-width: 580px;
-  color-scheme: light; /* zeigt die E-Mail so, wie sie ankommt */
+  color-scheme: light; /* shows the email the way it arrives */
   color: #0b1f3a;
   background: #fff;
   border-radius: 12px;
@@ -982,7 +982,7 @@ td .soft {
     font-size: 1.15rem;
   }
 }
-/* Schmales Handy: Kopfzeile bleibt einzeilig */
+/* Narrow phones: the header stays on one line */
 @media (max-width: 420px) {
   .top nav .btn,
   .brand span {

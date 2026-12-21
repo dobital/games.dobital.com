@@ -3,7 +3,7 @@
   <h1>Einladungen</h1>
   <?= View::render('admin/nav', ['notice' => $notice]) ?>
   <?php if (!empty($error)): ?><p class="error" role="alert"><?= e($error) ?></p><?php endif ?>
-  <form method="post" action="/admin/einladungen" class="invite">
+  <form method="post" action="/admin/invites" class="invite">
     <?= Csrf::field() ?>
     <div class="field"><label for="email">E-Mail-Adresse</label><input id="email" name="email" type="email" maxlength="190" value="<?= e($old['email']) ?>" required <?= $error ? 'aria-invalid="true"' : '' ?>></div>
     <div class="field"><label for="lang">Sprache der Einladung</label>
@@ -12,18 +12,18 @@
       <textarea id="message" name="message" rows="2" maxlength="<?= Invites::MESSAGE_MAX ?>" aria-describedby="message-hint"><?= e($old['message']) ?></textarea>
       <p id="message-hint" class="hint">Steht in der E-Mail über dem Link, zum Beispiel „Hier ist dein Zugang für den Test.“</p></div>
     <p class="hint">Lade nur Leute ein, die mit der E-Mail rechnen. Der Link gilt <?= Invites::DAYS ?> Tage und bestätigt zugleich die Adresse. Ungenutzte Einladungen löschen wir nach <?= Invites::KEEP_DAYS ?> Tagen.</p>
-    <p><button class="btn" name="action" value="einladen">Einladung schicken</button></p>
+    <p><button class="btn" name="action" value="invite">Einladung schicken</button></p>
   </form>
 
   <h2>Registrierung</h2>
-  <form method="post" action="/admin/einladungen" class="switch">
+  <form method="post" action="/admin/invites" class="switch">
     <?= Csrf::field() ?>
     <?php if ($open): ?>
       <p><span class="state on">offen</span> Jeder kann ein Konto anlegen.</p>
-      <button class="btn plain" name="action" value="schliessen">Nur noch mit Einladung</button>
+      <button class="btn plain" name="action" value="close">Nur noch mit Einladung</button>
     <?php else: ?>
       <p><span class="state">nur mit Einladung</span> Neue Konten gibt es nur über einen Einladungslink. Spielen geht weiter ohne Konto, Anmelden wie gewohnt.</p>
-      <button class="btn plain" name="action" value="oeffnen">Für alle öffnen</button>
+      <button class="btn plain" name="action" value="open">Für alle öffnen</button>
     <?php endif ?>
   </form>
 
@@ -37,10 +37,10 @@
         <td><?php if ($accepted): ?><span class="state on">angenommen</span> <?= View::date($i['accepted_at'], 'd.m.Y') ?>
           <?php elseif ($i['expires_at'] <= $now): ?><span class="state">abgelaufen</span>
           <?php else: ?>offen bis <?= View::date($i['expires_at'], 'd.m.Y') ?><?php endif ?></td>
-        <td><?php if (!$accepted): ?><form method="post" action="/admin/einladungen/<?= e($i['id']) ?>" class="row-actions">
+        <td><?php if (!$accepted): ?><form method="post" action="/admin/invites/<?= e($i['id']) ?>" class="row-actions">
           <?= Csrf::field() ?>
-          <button class="link" name="action" value="erneut">Erneut schicken</button>
-          <button class="link danger" name="action" value="zurueckziehen" data-confirm="Einladung an <?= e($i['email']) ?> zurückziehen? Der Link gilt dann nicht mehr.">Zurückziehen</button>
+          <button class="link" name="action" value="resend">Erneut schicken</button>
+          <button class="link danger" name="action" value="withdraw" data-confirm="Einladung an <?= e($i['email']) ?> zurückziehen? Der Link gilt dann nicht mehr.">Zurückziehen</button>
         </form><?php endif ?></td></tr>
     <?php endforeach ?>
   </tbody></table></div>

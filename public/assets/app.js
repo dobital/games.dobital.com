@@ -1,4 +1,4 @@
-// Kleine Helfer. Alle Seiten funktionieren auch ohne JavaScript.
+// Small helpers. Every page also works without JavaScript.
 for (const el of document.querySelectorAll('[data-confirm]')) {
   el.addEventListener(el.tagName === 'FORM' ? 'submit' : 'click', (ev) => {
     if (!confirm(el.dataset.confirm)) ev.preventDefault();
@@ -8,7 +8,7 @@ for (const el of document.querySelectorAll('[data-confirm]')) {
 const root = document.documentElement;
 const words = document.body.dataset;
 
-// Helles und dunkles Design. Ohne eigene Wahl folgt die Seite dem System.
+// Light and dark theme. Without a choice of its own, the page follows the system.
 const themeButton = document.querySelector('[data-theme-toggle]');
 const themeColor = document.querySelector('meta[name="theme-color"]');
 const applyTheme = (theme) => {
@@ -39,12 +39,12 @@ if (themeButton) {
     try {
       localStorage.setItem('theme', theme);
     } catch {
-      // gilt dann nur bis zum nächsten Seitenaufruf
+      // then it only lasts until the next page load
     }
   });
 }
 
-// Sprachwahl: schließt bei Klick daneben und mit Escape. Die Spiele übernehmen die gewählte Sprache.
+// Language menu: closes on a click outside and with Escape. The games take over the chosen language.
 const langMenu = document.querySelector('[data-lang-menu]');
 if (langMenu) {
   document.addEventListener('click', (ev) => {
@@ -61,13 +61,13 @@ if (langMenu) {
       try {
         for (const key of JSON.parse(langMenu.dataset.gameKeys)) localStorage.setItem(key, link.dataset.lang);
       } catch {
-        // dann behält jedes Spiel seine eigene Wahl
+        // then every game keeps its own choice
       }
     });
   }
 }
 
-// Begrüßung nach der Uhrzeit des Besuchers
+// Greeting by the visitor's time of day
 const greeting = document.querySelector('[data-greeting]');
 if (greeting) {
   const hour = new Date().getHours();
@@ -80,8 +80,8 @@ if (greeting) {
   greeting.dataset.ready = '';
 }
 
-// Passwort wiederholen: Abweichung schon beim Tippen melden, dann hält der Browser das Formular an.
-// Der Server prüft trotzdem.
+// Repeat password: report a mismatch while typing, so the browser holds the form back.
+// The server checks anyway.
 for (const repeat of document.querySelectorAll('[data-match]')) {
   const first = document.getElementById(repeat.dataset.match);
   const check = () => repeat.setCustomValidity(repeat.value !== '' && repeat.value !== first.value ? repeat.dataset.mismatch : '');
@@ -89,7 +89,7 @@ for (const repeat of document.querySelectorAll('[data-match]')) {
   repeat.addEventListener('input', check);
 }
 
-// Passwort anzeigen: Auge, bei sichtbarem Passwort durchgestrichen
+// Show password: an eye, crossed out while the password is visible
 const eye = (slash) => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>${slash ? '<path d="M4 3l16 18"/>' : ''}</svg>`;
 for (const input of document.querySelectorAll('[data-reveal]')) {
   const wrap = document.createElement('div');
@@ -111,7 +111,7 @@ for (const input of document.querySelectorAll('[data-reveal]')) {
   if (focused) input.focus();
 }
 
-// Spielname: Vorschau in der Bestenliste und Prüfung, ob er frei ist
+// Player name: preview on the leaderboard and check whether it is available
 const name = document.querySelector('[data-name-check]');
 if (name) {
   const preview = document.querySelector('[data-name-preview]');
@@ -129,13 +129,13 @@ if (name) {
       return;
     }
     try {
-      const res = await fetch(`/name-frei?name=${encodeURIComponent(value)}`);
+      const res = await fetch(`/name-check?name=${encodeURIComponent(value)}`);
       const data = await res.json();
       if (id !== latest || !data.ok) return;
       state.textContent = data.message;
       state.className = data.free ? 'good' : 'error';
     } catch {
-      // ohne Verbindung prüft der Server beim Absenden
+      // without a connection, the server checks on submit
     }
   };
   name.addEventListener('input', () => {

@@ -5,19 +5,19 @@ namespace Portal\Controllers;
 
 use Portal\{Crypto, Db, Games, Http, HttpError, Newsletter, Password, RateLimit, Response, Session, Totp, Users};
 
-// Konto-Seite. Heikle Änderungen verlangen das Passwort erneut.
+// Account page. Sensitive changes ask for the password again.
 final class Account
 {
     private const MESSAGES = [
-        'willkommen' => 'Willkommen! Dein Konto ist freigeschaltet.',
-        'passwort' => 'Passwort geändert. Alle anderen Geräte wurden abgemeldet.',
+        'welcome' => 'Willkommen! Dein Konto ist freigeschaltet.',
+        'password' => 'Passwort geändert. Alle anderen Geräte wurden abgemeldet.',
         'email' => 'Wir haben dir einen Link an die neue Adresse geschickt. Bis du ihn bestätigst, gilt die alte.',
-        'newsletter-an' => 'Du bekommst ab jetzt den Newsletter.',
-        'newsletter-aus' => 'Du bekommst keinen Newsletter mehr.',
-        'geraet' => 'Das Gerät wurde abgemeldet.',
-        'geraete' => 'Alle anderen Geräte wurden abgemeldet.',
-        'speicherpunkt' => 'Der Speicherpunkt ist gelöscht.',
-        'zwei-faktor-aus' => 'Die Zwei-Faktor-Anmeldung ist ausgeschaltet.',
+        'newsletter-on' => 'Du bekommst ab jetzt den Newsletter.',
+        'newsletter-off' => 'Du bekommst keinen Newsletter mehr.',
+        'device' => 'Das Gerät wurde abgemeldet.',
+        'devices' => 'Alle anderen Geräte wurden abgemeldet.',
+        'save-deleted' => 'Der Speicherpunkt ist gelöscht.',
+        'two-factor-off' => 'Die Zwei-Faktor-Anmeldung ist ausgeschaltet.',
     ];
 
     private static function user(): array
@@ -41,7 +41,7 @@ final class Account
         ], $error ? 422 : 200);
     }
 
-    // Verlangt das aktuelle Passwort; liefert bei falschem Passwort die Konto-Seite mit Fehlermeldung
+    // Asks for the current password; if it is wrong, returns the account page with an error
     private static function confirmed(string $section): ?Response
     {
         return Users::checkPassword(self::user(), Http::post('current')) ? null : self::show($section, t('Das aktuelle Passwort stimmt nicht.'));
@@ -50,20 +50,20 @@ final class Account
     public static function password(): Response
     {
         $u = self::user();
-        // Zuerst die Wiederholung: Ein Tippfehler soll keinen der begrenzten Versuche fürs aktuelle Passwort kosten
+        // The repeat first: a typo should not cost one of the limited attempts for the current password
         if (Http::post('password') !== Http::post('password_repeat')) {
-            return self::show('passwort', t('Die beiden neuen Passwörter stimmen nicht überein.'));
+            return self::show('password', t('Die beiden neuen Passwörter stimmen nicht überein.'));
         }
-        if ($fail = self::confirmed('passwort')) {
+        if ($fail = self::confirmed('password')) {
             return $fail;
         }
         if ($problem = Password::problem(Http::post('password'), [$u['name'], $u['email']])) {
-            return self::show('passwort', $problem);
+            return self::show('password', $problem);
         }
         Users::setPassword($u, Http::post('password'));
         Session::destroyAll((int) $u['id']);
         Session::start((int) $u['id'], (bool) $u['session_remember'], (bool) $u['session_mfa']);
-        return Response::redirect('/konto?m=passwort');
+        return Response::redirect('/account?m=password');
     }
 
     public static function email(): Response
@@ -78,7 +78,7 @@ final class Account
         }
         RateLimit::guard('email-change:' . $u['id'], 5, 3600);
         Users::requestEmailChange($u, $email);
-        return Response::redirect('/konto?m=email');
+        return Response::redirect('/account?m=email');
     }
 
     public static function newsletter(): Response
@@ -86,7 +86,7 @@ final class Account
         $u = self::user();
         $on = Http::post('newsletter') === '1';
         $on ? Newsletter::subscribe((int) $u['id'], 'Konto-Seite') : Newsletter::unsubscribe((int) $u['id'], 'Konto-Seite');
-        return Response::redirect('/konto?m=newsletter-' . ($on ? 'an' : 'aus'));
+        return Response::redirect('/account?m=newsletter-' . ($on ? 'on' : 'off'));
     }
 
     public static function logoutDevice(): Response
@@ -94,17 +94,17 @@ final class Account
         $u = self::user();
         if (Http::post('session') === 'others') {
             Session::destroyOthers();
-            return Response::redirect('/konto?m=geraete');
+            return Response::redirect('/account?m=devices');
         }
         Db::run('DELETE FROM sessions WHERE id_hash = ? AND user_id = ?', [Http::post('session'), $u['id']]);
-        return Response::redirect('/konto?m=geraet');
+        return Response::redirect('/account?m=device');
     }
 
     public static function deleteSave(): Response
     {
         $u = self::user();
         Db::run('DELETE FROM saves WHERE user_id = ? AND game = ? AND slot = ?', [$u['id'], Http::post('game'), (int) Http::post('slot')]);
-        return Response::redirect('/konto?m=speicherpunkt');
+        return Response::redirect('/account?m=save-deleted');
     }
 
     public static function export(): Response
@@ -119,7 +119,7 @@ final class Account
     public static function delete(): Response
     {
         $u = self::user();
-        if ($fail = self::confirmed('loeschen')) {
+        if ($fail = self::confirmed('delete')) {
             return $fail;
         }
         Session::destroy();
@@ -127,15 +127,15 @@ final class Account
         return Response::message(t('Konto gelöscht'), t('Dein Konto und alle zugehörigen Daten sind entfernt. Spielen kannst du weiterhin ohne Konto.'), [t('Zu den Spielen'), '/']);
     }
 
-    // ---- Zwei-Faktor-Anmeldung ----
+    // ---- Two-factor login ----
 
     public static function totpStart(): Response
     {
         $u = self::user();
         if ($u['totp_secret'] !== null) {
-            return Response::redirect('/konto');
+            return Response::redirect('/account');
         }
-        if ($fail = self::confirmed('zwei-faktor')) {
+        if ($fail = self::confirmed('two-factor')) {
             return $fail;
         }
         $secret = Totp::newSecret();
@@ -153,7 +153,7 @@ final class Account
         $u = self::user();
         $secret = Crypto::decrypt('totp', (string) $u['totp_pending']);
         if ($secret === null || $u['totp_secret'] !== null) {
-            return Response::redirect('/konto');
+            return Response::redirect('/account');
         }
         RateLimit::guard('mfa:' . $u['id'], 8, 900);
         $step = Totp::match($secret, Http::post('code'));
@@ -171,11 +171,11 @@ final class Account
     public static function totpDisable(): Response
     {
         $u = self::user();
-        if ($fail = self::confirmed('zwei-faktor')) {
+        if ($fail = self::confirmed('two-factor')) {
             return $fail;
         }
         Db::run('UPDATE users SET totp_secret = NULL, totp_pending = NULL, recovery_codes = NULL WHERE id = ?', [$u['id']]);
         Users::notice($u, t('Zwei-Faktor-Anmeldung ausgeschaltet'), t('die Zwei-Faktor-Anmeldung für dein Konto bei Dobital Games wurde gerade ausgeschaltet.'));
-        return Response::redirect('/konto?m=zwei-faktor-aus');
+        return Response::redirect('/account?m=two-factor-off');
     }
 }

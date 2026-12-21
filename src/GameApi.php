@@ -3,9 +3,9 @@ declare(strict_types=1);
 
 namespace Portal;
 
-// Schnittstelle der Spiele unter /play/<kürzel>/api/. start, level, submit und scores verhalten sich wie die
-// PHP-API, die jedes Spiel selbst mitbringt – die Spiele laufen deshalb unverändert. Neu ist alles rund um
-// das Konto: me, saves, save und exclusive. Die Punkte rechnet immer der Server mit den Regeln des Spiels.
+// Game API under /play/<slug>/api/. start, level, submit and scores behave like the
+// PHP API every game brings along, so the games run unchanged. New is everything around
+// the account: me, saves, save and exclusive. The server always computes the points with the game's rules.
 final class GameApi
 {
     public const SLOTS = 3;
@@ -23,7 +23,7 @@ final class GameApi
         if ($methods[$endpoint] === 'GET') {
             return self::$endpoint($game);
         }
-        // Nur JSON von der eigenen Seite. Fremde Seiten können diesen Inhaltstyp ohne Freigabe nicht senden.
+        // JSON from this site only. Other sites cannot send this content type without permission.
         if (Http::isCrossSite() || !str_starts_with((string) ($_SERVER['CONTENT_TYPE'] ?? ''), 'application/json')) {
             return self::fail('forbidden', 403);
         }
@@ -41,7 +41,7 @@ final class GameApi
         return Response::json(['ok' => false, 'error' => $error], $status);
     }
 
-    // Wer spielt? Damit kann ein Spiel Namenseingabe, „Weiterspielen“ und exklusive Level steuern.
+    // Who is playing? Lets a game control name entry, "continue" and exclusive levels.
     private static function me(array $game): Response
     {
         $u = Session::user();
@@ -59,7 +59,7 @@ final class GameApi
         return self::ok(['scores' => Scores::top($game['slug'], 10), 'day' => Scores::day($game['slug'], 5)]);
     }
 
-    // Neues Spiel; mit save: ab diesem Speicherpunkt
+    // New game; with save: starting from this save point
     private static function start(array $game, array $in): Response
     {
         $u = Session::user();
@@ -90,7 +90,7 @@ final class GameApi
         return self::ok($out);
     }
 
-    // Laufendes Spiel sperren und laden; $fn bekommt es und liefert die Antwort
+    // Lock and load the running game; $fn gets it and returns the response
     private static function withRun(array $game, array $in, callable $fn): Response
     {
         $id = $in['run'] ?? null;
@@ -109,7 +109,7 @@ final class GameApi
         });
     }
 
-    // Unmögliche Werte: Das ganze Spiel ist ab jetzt ungültig. Den Grund kennt nur das Protokoll.
+    // Impossible values: the whole game is invalid from now on. Only the log knows the reason.
     private static function reject(array $run, string $reason): Response
     {
         Db::run("UPDATE runs SET status = 'rejected', reason = ? WHERE id = ?", [substr($reason, 0, 120), $run['id']]);
@@ -122,7 +122,7 @@ final class GameApi
         return [Games::rule($game, 'level_errors', $stats, Games::data($game['slug']), $seconds, $partial, 0.9), $seconds];
     }
 
-    // Geschafftes Level melden
+    // Report a completed level
     private static function level(array $game, array $in): Response
     {
         $data = Games::data($game['slug']);
@@ -145,7 +145,7 @@ final class GameApi
         });
     }
 
-    // Ergebnis eintragen, einmal pro Spiel. partial = angebrochenes Level bei Game Over, ohne = alles geschafft
+    // Submit the result, once per game. partial = level in progress at game over, none = everything completed
     private static function submit(array $game, array $in): Response
     {
         $data = Games::data($game['slug']);
@@ -161,12 +161,12 @@ final class GameApi
         if (!$u && $guest === null) {
             return self::fail('name', 400);
         }
-        // Ein Gast kann nicht unter dem Namen eines Spielers auftreten
+        // A guest cannot appear under a player's name
         if ($guest !== null && (PlayerName::isForbidden($guest) || PlayerName::isTaken($guest))) {
             $guest = 'GAST';
         }
         return self::withRun($game, $in, function (array $run) use ($game, $data, $partial, $u, $guest): Response {
-            // Das Ergebnis gehört dem Konto, mit dem das Spiel begonnen wurde, sonst dem jetzt angemeldeten
+            // The result belongs to the account the game was started with, otherwise to the one logged in now
             if ($run['user_id'] !== null && (int) $run['user_id'] !== (int) ($u['id'] ?? 0)) {
                 return self::fail('run', 409);
             }
@@ -201,7 +201,7 @@ final class GameApi
         });
     }
 
-    // ---- Speicherpunkte (nur mit Konto) ----
+    // ---- Save points (account only) ----
 
     private static function saveList(array $game, int $userId): array
     {
@@ -220,8 +220,8 @@ final class GameApi
         return $u ? self::ok(['saves' => self::saveList($game, (int) $u['id'])]) : self::fail('login', 401);
     }
 
-    // Speicherpunkt nach einem geschafften Level anlegen oder überschreiben. Level und Punkte kommen aus dem
-    // geprüften Spielverlauf auf dem Server, nur Leben und Ausrüstung (state) meldet das Spiel.
+    // Create or overwrite a save point after a completed level. Level and points come from the
+    // verified game history on the server; the game only reports lives and equipment (state).
     private static function save(array $game, array $in): Response
     {
         $u = Session::user();
@@ -247,14 +247,14 @@ final class GameApi
         });
     }
 
-    // ---- Exklusive Level ----
+    // ---- Exclusive levels ----
 
     private static function exclusiveList(array $game): array
     {
         return array_map(fn ($id, $title) => ['id' => $id, 'title' => Games::label($title)], array_keys($game['exclusive']), $game['exclusive']);
     }
 
-    // Die Leveldaten liegen außerhalb des öffentlichen Ordners und gehen nur an angemeldete Spieler
+    // The level data lives outside the public folder and only goes to logged-in players
     private static function exclusive(array $game): Response
     {
         $id = Http::query('id');

@@ -5,13 +5,13 @@ namespace Portal;
 
 use PDOException;
 
-// Konten: Registrierung mit bestätigter E-Mail-Adresse, Anmeldung, Passwort, Adresse, Löschen.
-// Nach außen verrät keine Meldung, ob es zu einer E-Mail-Adresse ein Konto gibt.
+// Accounts: registration with a confirmed email address, login, password, address, deletion.
+// No message tells outsiders whether an account exists for an email address.
 final class Users
 {
     public const CONFIRM_HOURS = 48;
     private const RESET_MINUTES = 60;
-    private const NAME_HOLD = 90 * 86400; // Name eines gelöschten Kontos bleibt so lange gesperrt
+    private const NAME_HOLD = 90 * 86400; // a deleted account's name stays blocked this long
 
     public static function normalizeEmail(string $email): ?string
     {
@@ -34,23 +34,23 @@ final class Users
         return in_array($email, array_map('strtolower', (array) Config::get('admin_emails')), true);
     }
 
-    // ---- Registrierung ----
+    // ---- Registration ----
 
-    // Legt ein unbestätigtes Konto an und verschickt den Bestätigungslink. Name, E-Mail und Passwort sind
-    // schon geprüft. Liefert einen Fehlertext, falls der Name in diesem Moment vergeben wurde.
+    // Creates an unconfirmed account and sends the confirmation link. Name, email and password are
+    // already checked. Returns an error text if the name was taken at this very moment.
     public static function register(string $name, string $email, string $password, bool $newsletter): ?string
     {
         $hash = Password::hash($password);
         $existing = self::byEmail($email);
         if ($existing && $existing['status'] !== 'pending') {
-            // Wer die Adresse schon nutzt, erfährt es per E-Mail. Der Name wird trotzdem kurz belegt,
-            // sonst ließe sich an einem frei gebliebenen Namen ablesen, dass es das Konto schon gibt.
+            // Whoever already uses the address learns about it by email. The name is still reserved briefly,
+            // otherwise a name that stayed free would reveal that the account already exists.
             PlayerName::hold($name, self::CONFIRM_HOURS * 3600);
             Lang::with($existing['lang'], fn () => MailQueue::push($email, t('Du hast schon ein Konto'), [
                 t('Hallo {name},', ['name' => $existing['name']]),
                 t('gerade wollte sich jemand mit deiner E-Mail-Adresse bei Dobital Games registrieren. Du hast aber schon ein Konto, es wurde nichts geändert.'),
                 t('Warst du das selbst? Dann melde dich einfach an. Falls du dein Passwort nicht mehr weißt, kannst du dort ein neues setzen.'),
-                ['button' => t('Zur Anmeldung'), 'url' => Config::url('/anmelden')],
+                ['button' => t('Zur Anmeldung'), 'url' => Config::url('/login')],
             ]));
             return null;
         }
@@ -79,14 +79,14 @@ final class Users
         MailQueue::push($email, t('Bestätige deine E-Mail-Adresse'), [
             t('Hallo {name},', ['name' => $name]),
             t('du hast dich bei Dobital Games registriert. Mit diesem Link und deinem Passwort schaltest du das Konto frei:'),
-            ['button' => t('Konto freischalten'), 'url' => Config::url('/bestaetigen?token=' . $token)],
+            ['button' => t('Konto freischalten'), 'url' => Config::url('/confirm?token=' . $token)],
             t('Der Link gilt {hours} Stunden. Danach löschen wir die Angaben wieder.', ['hours' => self::CONFIRM_HOURS]),
             t('Du hast dich nicht registriert? Dann brauchst du nichts zu tun. Ohne Bestätigung wird kein Konto angelegt, und du bekommst keine weiteren E-Mails.'),
         ]);
     }
 
-    // Schaltet das Konto frei. Das Passwort wird verlangt, damit niemand mit einer fremden Adresse ein Konto
-    // vorbereitet, das der Inhaber der Adresse dann nur noch bestätigt.
+    // Activates the account. The password is required so nobody can prepare an account with someone else's
+    // address that the owner of the address then merely confirms.
     public static function confirm(array $user, string $token, bool $newsletter): bool
     {
         return Db::tx(function () use ($user, $token, $newsletter): bool {
@@ -101,9 +101,9 @@ final class Users
         });
     }
 
-    // ---- Anmeldung ----
+    // ---- Login ----
 
-    // Liefert das Konto oder null. Begrenzt Versuche je Gerät und Konto, je Netz und je Konto insgesamt.
+    // Returns the account or null. Limits attempts per device and account, per network and per account overall.
     public static function authenticate(string $email, string $password): ?array
     {
         $ip = Http::ipHash();
@@ -126,7 +126,7 @@ final class Users
         return $user;
     }
 
-    // Passwort des angemeldeten Kontos vor heiklen Änderungen erneut prüfen
+    // Check the logged-in account's password again before sensitive changes
     public static function checkPassword(array $user, string $password): bool
     {
         $key = 'sudo:' . $user['id'];
@@ -140,7 +140,7 @@ final class Users
         return false;
     }
 
-    // ---- Passwort ----
+    // ---- Password ----
 
     public static function requestReset(string $email): void
     {
@@ -156,7 +156,7 @@ final class Users
         MailQueue::push($email, t('Neues Passwort setzen'), [
             t('Hallo {name},', ['name' => $user['name']]),
             t('hier kannst du ein neues Passwort für Dobital Games setzen:'),
-            ['button' => t('Neues Passwort setzen'), 'url' => Config::url('/passwort-neu?token=' . $token)],
+            ['button' => t('Neues Passwort setzen'), 'url' => Config::url('/reset-password?token=' . $token)],
             t('Der Link gilt {minutes} Minuten und nur einmal. Hast du das nicht angefordert, kannst du diese E-Mail ignorieren. Dein Passwort bleibt dann, wie es ist.', ['minutes' => self::RESET_MINUTES]),
         ]);
     }
@@ -169,18 +169,18 @@ final class Users
         self::notice($user, t('Dein Passwort wurde geändert'), t('das Passwort deines Kontos bei Dobital Games wurde gerade geändert. Alle anderen Geräte wurden abgemeldet.'));
     }
 
-    // Sicherheitshinweis an die Adresse des Kontos
+    // Security notice to the account's address
     public static function notice(array $user, string $subject, string $text): void
     {
         MailQueue::push($user['email'], $subject, [
             t('Hallo {name},', ['name' => $user['name']]),
             $text,
             t('Warst du das nicht? Dann setze sofort ein neues Passwort und schreib uns: {email}', ['email' => Config::get('mail.reply_to', Config::get('mail.from'))]),
-            ['button' => t('Neues Passwort setzen'), 'url' => Config::url('/passwort-vergessen')],
+            ['button' => t('Neues Passwort setzen'), 'url' => Config::url('/forgot-password')],
         ]);
     }
 
-    // ---- E-Mail-Adresse ändern: Link an die neue, Hinweis an die alte Adresse ----
+    // ---- Change email address: link to the new address, notice to the old one ----
 
     public static function requestEmailChange(array $user, string $email): void
     {
@@ -195,7 +195,7 @@ final class Users
         MailQueue::push($email, t('Bestätige deine neue E-Mail-Adresse'), [
             t('Hallo {name},', ['name' => $user['name']]),
             t('du möchtest diese Adresse für dein Konto bei Dobital Games verwenden. Bestätige das hier:'),
-            ['button' => t('Neue Adresse bestätigen'), 'url' => Config::url('/email-bestaetigen?token=' . $token)],
+            ['button' => t('Neue Adresse bestätigen'), 'url' => Config::url('/confirm-email?token=' . $token)],
             t('Der Link gilt 24 Stunden. Bis dahin gilt weiter deine alte Adresse.'),
         ]);
         self::notice($user, t('Änderung deiner E-Mail-Adresse'), t('für dein Konto bei Dobital Games wurde eine neue E-Mail-Adresse angefordert. Sie gilt erst, wenn sie bestätigt ist.'));
@@ -220,9 +220,9 @@ final class Users
         }
     }
 
-    // ---- Löschen und Auskunft ----
+    // ---- Deletion and data access ----
 
-    // Entfernt das Konto samt Highscores, Speicherpunkten und Einwilligungen (Fremdschlüssel mit CASCADE)
+    // Removes the account with high scores, save points and consents (foreign keys with CASCADE)
     public static function delete(array $user): void
     {
         Db::tx(function () use ($user): void {
@@ -236,7 +236,7 @@ final class Users
         ]);
     }
 
-    // Alle gespeicherten Daten zum Konto (Art. 15 und 20 DSGVO), ohne Passwort-Hash und Schlüssel
+    // All stored data of the account (Art. 15 and 20 GDPR), without password hash and secrets
     public static function export(array $user): array
     {
         $id = [$user['id']];

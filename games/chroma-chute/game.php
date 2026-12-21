@@ -1,9 +1,9 @@
 <?php
-// Texte mit ['de' => …, 'en' => …, 'fr' => …] erscheinen in der Sprache des Besuchers
+// Texts given as ['de' => …, 'en' => …, 'fr' => …] appear in the visitor's language
 return [
     'title' => 'Chroma Chute',
-    'prefix' => 'cc', // Anfang der Funktionsnamen in validate.php
-    'lang_key' => 'chromachute.lang', // dort merkt sich das Spiel seine Sprache; das Portal setzt sie beim Sprachwechsel
+    'prefix' => 'cc', // prefix of the function names in validate.php
+    'lang_key' => 'chromachute.lang', // where the game stores its language; the portal sets it when the language is switched
     'order' => 2,
     'genre' => ['de' => 'Puzzle', 'en' => 'Puzzle', 'fr' => 'Réflexion'],
     'tagline' => [
@@ -23,10 +23,10 @@ return [
     ],
     'level_word' => ['de' => 'Stufe', 'en' => 'Stage', 'fr' => 'Niveau'],
     'max_hours' => 6,
-    // Erst einschalten, wenn das Spiel selbst speichern und laden kann: Davon hängt ab, ob das Portal damit wirbt
+    // Only enable once the game itself can save and load: this decides whether the portal advertises it
     'saves' => false,
-    // Was ein Speicherpunkt neben Stufe und Punkten enthalten darf: Feld => [kleinster, größter Wert]
+    // What a save point may contain besides stage and points: field => [min, max]
     'save_state' => ['lives' => [1, 5]],
-    // Exklusive Level: Kennung => Titel (Text oder je Sprache), Daten in exclusive/<Kennung>.json
+    // Exclusive levels: id => title (one text or per language), data in exclusive/<id>.json
     'exclusive' => [],
 ];

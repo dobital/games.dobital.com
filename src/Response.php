@@ -19,7 +19,7 @@ final class Response
         return new self(View::page($view, $data), $status);
     }
 
-    // Einfache Hinweisseite: Überschrift, Text, optional ein Link
+    // Simple notice page: heading, text, optionally a link
     public static function message(string $title, string $text, ?array $link = null, int $status = 200): self
     {
         return self::view('message', ['title' => $title, 'text' => $text, 'link' => $link], $status);
@@ -52,7 +52,7 @@ final class Response
                 $headers['Strict-Transport-Security'] = 'max-age=31536000';
             }
         } catch (RuntimeException) {
-            // Auch die Fehlerseite bei fehlender Konfiguration muss rausgehen
+            // Even the error page for a missing configuration must go out
         }
         header_remove('X-Powered-By');
         foreach ($headers as $name => $value) {

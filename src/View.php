@@ -8,7 +8,7 @@ use DateTimeZone;
 
 final class View
 {
-    // Vorlage ohne Rahmen. Gibt es eine eigene Fassung für die Sprache (privacy.en.php), gilt diese.
+    // Template without the frame. If there is a version for the language (privacy.en.php), it is used.
     public static function render(string $view, array $data = []): string
     {
         $file = PORTAL_ROOT . "/views/$view." . Lang::current() . '.php';
@@ -19,14 +19,14 @@ final class View
         return (string) ob_get_clean();
     }
 
-    // Vorlage im Seitenrahmen; die Vorlage darf $title und $wide setzen
+    // Template inside the page frame; the template may set $title and $wide
     public static function page(string $view, array $data = []): string
     {
         $content = self::render($view, $data);
         return self::render('layout', ['content' => $content, 'title' => $data['title'] ?? '', 'user' => Session::user()]);
     }
 
-    // $format: 'date', 'datetime' (je nach Sprache) oder ein eigenes Format
+    // $format: 'date', 'datetime' (depending on the language) or a custom format
     public static function date(?string $utc, string $format = 'date'): string
     {
         if (!$utc) {
@@ -41,7 +41,7 @@ final class View
         return (new DateTimeImmutable($utc, new DateTimeZone('UTC')))->setTimezone(new DateTimeZone('Europe/Berlin'))->format($format);
     }
 
-    // Tausender wie in der Sprache üblich: 186.335, 186,335, 186 335
+    // Thousands separators as usual in the language: 186.335, 186,335, 186 335
     public static function number(int $n): string
     {
         return number_format($n, 0, '', ['de' => '.', 'en' => ',', 'fr' => "\u{202F}"][Lang::current()]);

@@ -1,4 +1,4 @@
-# Alles, was keine Datei ist, beantwortet index.php
+# Anything that is not a file is answered by index.php
 Options -Indexes
 DirectoryIndex index.php index.html
 <FilesMatch "^\.">
@@ -8,13 +8,13 @@ DirectoryIndex index.php index.html
 <IfModule mod_rewrite.c>
   RewriteEngine On
 
-  # Immer HTTPS (außer bei lokaler Entwicklung)
+  # Always HTTPS (except for local development)
   RewriteCond %{HTTPS} !=on
   RewriteCond %{HTTP:X-Forwarded-Proto} !=https
   RewriteCond %{HTTP_HOST} !^(localhost|127\.0\.0\.1)(:\d+)?$
   RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
 
-  # Schnittstelle der Spiele
+  # Game API
   RewriteRule ^play/[a-z0-9-]+/api/ index.php [L]
 
   RewriteCond %{REQUEST_FILENAME} !-f
@@ -22,14 +22,14 @@ DirectoryIndex index.php index.html
   RewriteRule ^ index.php [L]
 </IfModule>
 
-# Im Ordner der Spiele läuft kein PHP, auch wenn dort versehentlich welches landet
+# No PHP runs in the games folder, even if some ends up there by mistake
 <IfModule mod_rewrite.c>
   RewriteRule ^play/(?!.*/api/).*\.(php\d?|phtml|phar)$ - [F,NC,L]
 </IfModule>
 
 <IfModule mod_headers.c>
   Header always set X-Content-Type-Options "nosniff"
-  # Spiele: eigene Skripte, Bilder aus dem Speicher (Phaser), keine fremden Server
+  # Games: own scripts, images from memory (Phaser), no third-party servers
   <If "%{REQUEST_URI} =~ m#^/play/# && %{REQUEST_URI} !~ m#/api/#">
     Header always set Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
     Header always set Referrer-Policy "same-origin"

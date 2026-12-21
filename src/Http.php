@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace Portal;
 
-// Zugriff auf die Anfrage
+// Access to the request
 final class Http
 {
     public static function method(): string
@@ -17,7 +17,7 @@ final class Http
         return $path === '/' ? '/' : rtrim($path, '/');
     }
 
-    // Pfad mit Abfrage der Seite, von der die Anfrage kam, wenn sie von hier stammt; sonst die Startseite
+    // Path and query of the page the request came from, if it is on this site; otherwise the home page
     public static function referrer(): string
     {
         $ref = (string) ($_SERVER['HTTP_REFERER'] ?? '');
@@ -28,7 +28,7 @@ final class Http
         return substr($ref, strlen($base));
     }
 
-    // Formularfeld als Text; alles andere (Felder als Array, ungültiges UTF-8) gilt als leer
+    // Form field as text; anything else (array fields, invalid UTF-8) counts as empty
     public static function post(string $key): string
     {
         return self::text($_POST[$key] ?? '');
@@ -44,7 +44,7 @@ final class Http
         return is_string($v) && preg_match('//u', $v) ? $v : '';
     }
 
-    // IP-Adressen werden nie im Klartext gespeichert. Bei IPv6 zählt das Netz (/64), nicht das einzelne Gerät.
+    // IP addresses are never stored in plain text. For IPv6 the network (/64) counts, not the single device.
     public static function ipHash(): string
     {
         $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? '');
@@ -72,13 +72,13 @@ final class Http
         return self::text($_COOKIE[self::cookieName($name)] ?? '');
     }
 
-    // __Host-: Der Browser nimmt das Cookie nur per HTTPS und nur von genau dieser Domain an
+    // __Host-: the browser only accepts the cookie over HTTPS and only from exactly this domain
     private static function cookieName(string $name): string
     {
         return (Config::isHttps() ? '__Host-' : '') . $name;
     }
 
-    // Anfragen fremder Seiten erkennen, soweit der Browser die Herkunft meldet
+    // Detect requests from other sites, as far as the browser reports the origin
     public static function isCrossSite(): bool
     {
         $site = $_SERVER['HTTP_SEC_FETCH_SITE'] ?? '';

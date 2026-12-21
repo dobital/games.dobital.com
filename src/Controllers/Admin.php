@@ -6,14 +6,14 @@ namespace Portal\Controllers;
 use Portal\{Db, Games, Http, HttpError, Invites, Lang, Mailer, Markup, Newsletter, PlayerName, Response, Scores, Session, Users};
 use Throwable;
 
-// Verwaltung: nur für Adressen aus admin_emails und nur mit Zwei-Faktor-Anmeldung
+// Admin area: only for addresses from admin_emails and only with two-factor login
 final class Admin
 {
     private static function guard(): array
     {
         $u = Session::user() ?? throw new HttpError(401);
         if (!Users::isAdminAddress($u['email'])) {
-            throw new HttpError(404); // Nicht verraten, dass es hier etwas gibt
+            throw new HttpError(404); // Don't reveal that there is anything here
         }
         if (!Session::isAdmin()) {
             throw new HttpError(403, t('Die Verwaltung braucht die Zwei-Faktor-Anmeldung. Richte sie in deinem Konto ein und melde dich damit an.'));
@@ -32,21 +32,21 @@ final class Admin
     }
 
     private const NOTICES = [
-        'gespeichert' => 'Gespeichert.',
+        'saved' => 'Gespeichert.',
         'test' => 'Testausgabe an deine Adresse geschickt.',
-        'testfehler' => 'Der Testversand ist fehlgeschlagen. Der Grund steht im Fehlerprotokoll des Servers.',
-        'versand' => 'Der Versand läuft. Die E-Mails gehen in Portionen mit dem nächsten Cron-Lauf raus.',
-        'geloescht' => 'Gelöscht.',
-        'gesperrt' => 'Konto gesperrt. Highscores sind ausgeblendet, alle Geräte abgemeldet.',
-        'entsperrt' => 'Konto entsperrt.',
-        'umbenannt' => 'Spielname geändert.',
+        'test-failed' => 'Der Testversand ist fehlgeschlagen. Der Grund steht im Fehlerprotokoll des Servers.',
+        'sending' => 'Der Versand läuft. Die E-Mails gehen in Portionen mit dem nächsten Cron-Lauf raus.',
+        'deleted' => 'Gelöscht.',
+        'blocked' => 'Konto gesperrt. Highscores sind ausgeblendet, alle Geräte abgemeldet.',
+        'unblocked' => 'Konto entsperrt.',
+        'renamed' => 'Spielname geändert.',
         'name' => 'Dieser Name geht nicht: Er ist vergeben, gesperrt oder entspricht nicht den Regeln.',
-        'selbst' => 'Dein eigenes Konto kannst du hier nicht sperren oder löschen.',
-        'eingeladen' => 'Einladung verschickt.',
-        'zurueckgezogen' => 'Einladung zurückgezogen. Der Link gilt nicht mehr.',
-        'konto' => 'Zu dieser Adresse gibt es inzwischen ein Konto.',
-        'offen' => 'Jeder kann jetzt ein Konto anlegen.',
-        'geschlossen' => 'Neue Konten gibt es jetzt nur noch mit Einladung.',
+        'self' => 'Dein eigenes Konto kannst du hier nicht sperren oder löschen.',
+        'invited' => 'Einladung verschickt.',
+        'withdrawn' => 'Einladung zurückgezogen. Der Link gilt nicht mehr.',
+        'account-exists' => 'Zu dieser Adresse gibt es inzwischen ein Konto.',
+        'open' => 'Jeder kann jetzt ein Konto anlegen.',
+        'closed' => 'Neue Konten gibt es jetzt nur noch mit Einladung.',
     ];
 
     public static function overview(): Response
@@ -69,7 +69,7 @@ final class Admin
         ]);
     }
 
-    // ---- Spieler ----
+    // ---- Players ----
 
     public static function players(): Response
     {
@@ -89,21 +89,21 @@ final class Admin
         $admin = self::guard();
         $user = Users::byId((int) $id) ?? throw new HttpError(404);
         $action = Http::post('action');
-        $back = fn (string $m): Response => Response::redirect("/admin/spieler?m=$m");
-        if ((int) $user['id'] === (int) $admin['id'] && $action !== 'umbenennen') {
-            return $back('selbst');
+        $back = fn (string $m): Response => Response::redirect("/admin/players?m=$m");
+        if ((int) $user['id'] === (int) $admin['id'] && $action !== 'rename') {
+            return $back('self');
         }
         switch ($action) {
-            case 'sperren':
+            case 'block':
                 Db::run("UPDATE users SET status = 'blocked' WHERE id = ? AND status = 'active'", [$user['id']]);
                 Session::destroyAll((int) $user['id']);
                 self::log($admin, 'Konto gesperrt', $user['name']);
-                return $back('gesperrt');
-            case 'entsperren':
+                return $back('blocked');
+            case 'unblock':
                 Db::run("UPDATE users SET status = 'active' WHERE id = ? AND status = 'blocked'", [$user['id']]);
                 self::log($admin, 'Konto entsperrt', $user['name']);
-                return $back('entsperrt');
-            case 'umbenennen':
+                return $back('unblocked');
+            case 'rename':
                 $input = Http::post('name');
                 if (PlayerName::problem($input) !== null) {
                     return $back('name');
@@ -111,21 +111,21 @@ final class Admin
                 $name = (string) PlayerName::clean($input);
                 Db::run('UPDATE users SET name = ?, name_key = ? WHERE id = ?', [$name, PlayerName::key($name), $user['id']]);
                 self::log($admin, 'Spielname geändert', $user['name'] . ' → ' . $name);
-                return $back('umbenannt');
-            case 'loeschen':
+                return $back('renamed');
+            case 'delete':
                 Users::delete($user);
                 self::log($admin, 'Konto gelöscht', 'Konto ' . $user['id']);
-                return $back('geloescht');
+                return $back('deleted');
         }
         throw new HttpError(400, 'Unbekannte Aktion.');
     }
 
-    // ---- Highscores ----
+    // ---- High scores ----
 
     public static function scores(): Response
     {
         self::guard();
-        $slug = Http::query('spiel') ?: (string) array_key_first(Games::all());
+        $slug = Http::query('game') ?: (string) array_key_first(Games::all());
         $game = Games::get($slug);
         return self::page('scores', 'Highscores', [
             'game' => $game,
@@ -140,10 +140,10 @@ final class Admin
         $row = Db::one('SELECT s.*, u.name FROM scores s LEFT JOIN users u ON u.id = s.user_id WHERE s.id = ?', [(int) $id]) ?? throw new HttpError(404);
         Db::run('DELETE FROM scores WHERE id = ?', [$row['id']]);
         self::log($admin, 'Highscore gelöscht', "{$row['game']}: " . ($row['name'] ?? $row['guest_name']) . ' ' . $row['score']);
-        return Response::redirect('/admin/highscores?spiel=' . $row['game'] . '&m=geloescht');
+        return Response::redirect('/admin/highscores?game=' . $row['game'] . '&m=deleted');
     }
 
-    // ---- Einladungen ----
+    // ---- Invitations ----
 
     public static function invites(?string $error = null, array $old = []): Response
     {
@@ -161,10 +161,10 @@ final class Admin
     {
         $admin = self::guard();
         $action = Http::post('action');
-        if ($action === 'oeffnen' || $action === 'schliessen') {
-            Invites::setOpen($action === 'oeffnen');
-            self::log($admin, $action === 'oeffnen' ? 'Registrierung für alle geöffnet' : 'Registrierung nur mit Einladung', '');
-            return Response::redirect('/admin/einladungen?m=' . ($action === 'oeffnen' ? 'offen' : 'geschlossen'));
+        if ($action === 'open' || $action === 'close') {
+            Invites::setOpen($action === 'open');
+            self::log($admin, $action === 'open' ? 'Registrierung für alle geöffnet' : 'Registrierung nur mit Einladung', '');
+            return Response::redirect('/admin/invites?m=' . ($action === 'open' ? 'open' : 'closed'));
         }
         $input = trim(Http::post('email'));
         $lang = isset(Lang::NAMES[Http::post('lang')]) ? Http::post('lang') : 'de';
@@ -182,7 +182,7 @@ final class Admin
             return self::invites($problem, $old);
         }
         self::log($admin, 'Einladung verschickt', Invites::mask($email));
-        return Response::redirect('/admin/einladungen?m=eingeladen');
+        return Response::redirect('/admin/invites?m=invited');
     }
 
     public static function inviteItemAction(string $id): Response
@@ -190,17 +190,17 @@ final class Admin
         $admin = self::guard();
         $invite = Db::one('SELECT * FROM invites WHERE id = ? AND accepted_at IS NULL', [(int) $id]) ?? throw new HttpError(404);
         switch (Http::post('action')) {
-            case 'erneut':
+            case 'resend':
                 if (Invites::send($admin, $invite['email'], $invite['lang'], $invite['message']) !== null) {
                     Db::run('DELETE FROM invites WHERE id = ?', [$invite['id']]);
-                    return Response::redirect('/admin/einladungen?m=konto');
+                    return Response::redirect('/admin/invites?m=account-exists');
                 }
                 self::log($admin, 'Einladung erneut verschickt', Invites::mask($invite['email']));
-                return Response::redirect('/admin/einladungen?m=eingeladen');
-            case 'zurueckziehen':
+                return Response::redirect('/admin/invites?m=invited');
+            case 'withdraw':
                 Db::run('DELETE FROM invites WHERE id = ? AND accepted_at IS NULL', [$invite['id']]);
                 self::log($admin, 'Einladung zurückgezogen', Invites::mask($invite['email']));
-                return Response::redirect('/admin/einladungen?m=zurueckgezogen');
+                return Response::redirect('/admin/invites?m=withdrawn');
         }
         throw new HttpError(400, 'Unbekannte Aktion.');
     }
@@ -216,10 +216,10 @@ final class Admin
         ]);
     }
 
-    public static function newsletterForm(string $id = 'neu'): Response
+    public static function newsletterForm(string $id = 'new'): Response
     {
         $admin = self::guard();
-        $issue = $id === 'neu'
+        $issue = $id === 'new'
             ? ['id' => null, 'subject' => '', 'body' => "Hallo {{name}},\n\n", 'status' => 'draft']
             : Db::one('SELECT * FROM newsletters WHERE id = ?', [(int) $id]) ?? throw new HttpError(404);
         return self::page('newsletter', $issue['subject'] ?: 'Neue Ausgabe', [
@@ -229,27 +229,27 @@ final class Admin
         ]);
     }
 
-    public static function newsletterAction(string $id = 'neu'): Response
+    public static function newsletterAction(string $id = 'new'): Response
     {
         $admin = self::guard();
         $action = Http::post('action');
         $subject = trim((string) preg_replace('/\s+/', ' ', Http::post('subject')));
         $body = trim(Http::post('body'));
 
-        if ($action === 'loeschen') {
+        if ($action === 'delete') {
             Db::run("DELETE FROM newsletters WHERE id = ? AND status = 'draft'", [(int) $id]);
-            return Response::redirect('/admin/newsletter?m=geloescht');
+            return Response::redirect('/admin/newsletter?m=deleted');
         }
-        // Speichern gehört zu jeder anderen Aktion dazu: Verschickt wird immer, was gerade im Formular steht
+        // Saving is part of every other action: what gets sent is always what is in the form right now
         if ($subject === '' || $body === '' || iconv_strlen($subject, 'UTF-8') > 150 || strlen($body) > 100000) {
             return self::page('newsletter', 'Newsletter', [
-                'issue' => ['id' => $id === 'neu' ? null : (int) $id, 'subject' => $subject, 'body' => $body, 'status' => 'draft'],
+                'issue' => ['id' => $id === 'new' ? null : (int) $id, 'subject' => $subject, 'body' => $body, 'status' => 'draft'],
                 'recipients' => Newsletter::recipients(),
                 'preview' => Markup::html($body),
                 'error' => 'Betreff (höchstens 150 Zeichen) und Text dürfen nicht leer sein.',
             ], 422);
         }
-        if ($id === 'neu') {
+        if ($id === 'new') {
             Db::run('INSERT INTO newsletters (subject, body, created_at) VALUES (?, ?, ?)', [$subject, $body, Db::time()]);
             $id = (string) Db::lastId();
         } else {
@@ -265,11 +265,11 @@ final class Admin
                 Mailer::send($admin['email'], $mail);
             } catch (Throwable $e) {
                 error_log('Newsletter-Test: ' . $e->getMessage());
-                return Response::redirect("/admin/newsletter/$id?m=testfehler");
+                return Response::redirect("/admin/newsletter/$id?m=test-failed");
             }
             return Response::redirect("/admin/newsletter/$id?m=test");
         }
-        if ($action === 'senden') {
+        if ($action === 'send') {
             if (Http::post('sure') !== '1') {
                 return self::page('newsletter', $subject, [
                     'issue' => ['id' => (int) $id, 'subject' => $subject, 'body' => $body, 'status' => 'draft'],
@@ -281,8 +281,8 @@ final class Admin
             if (Newsletter::queue((int) $id)) {
                 self::log($admin, 'Newsletter verschickt', $subject);
             }
-            return Response::redirect("/admin/newsletter/$id?m=versand");
+            return Response::redirect("/admin/newsletter/$id?m=sending");
         }
-        return Response::redirect("/admin/newsletter/$id?m=gespeichert");
+        return Response::redirect("/admin/newsletter/$id?m=saved");
     }
 }

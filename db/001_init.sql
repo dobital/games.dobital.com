@@ -23,13 +23,13 @@ CREATE TABLE IF NOT EXISTS users (
   KEY status_created (status, created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- Namen, die vorübergehend niemand registrieren kann (gelöschte Konten), nur als Hash
+-- Names nobody can register for a while (deleted accounts), stored only as a hash
 CREATE TABLE IF NOT EXISTS name_holds (
   name_hash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL PRIMARY KEY,
   until DATETIME NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- Einmal-Links aus E-Mails und laufende Zwei-Faktor-Anmeldungen, nur als Hash
+-- One-time links from emails and pending two-factor logins, stored only as a hash
 CREATE TABLE IF NOT EXISTS tokens (
   token_hash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL PRIMARY KEY,
   user_id INT UNSIGNED NOT NULL,
@@ -53,7 +53,7 @@ CREATE TABLE IF NOT EXISTS sessions (
   CONSTRAINT sessions_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- Nachweis der Einwilligungen (Art. 7 Abs. 1 DSGVO)
+-- Proof of consent (Art. 7(1) GDPR)
 CREATE TABLE IF NOT EXISTS consents (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   user_id INT UNSIGNED NOT NULL,
@@ -89,7 +89,7 @@ CREATE TABLE IF NOT EXISTS newsletters (
   finished_at DATETIME NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- Warteschlange: einzelne E-Mails (payload, verschlüsselt) und Newsletter-Empfänger (newsletter_id)
+-- Queue: single emails (payload, encrypted) and newsletter recipients (newsletter_id)
 CREATE TABLE IF NOT EXISTS mail_queue (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   payload MEDIUMTEXT NULL,
@@ -135,7 +135,7 @@ CREATE TABLE IF NOT EXISTS run_levels (
   CONSTRAINT levels_run FOREIGN KEY (run_id) REFERENCES runs (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- continues = wie oft ein Speicherpunkt geladen wurde; 0 = in einem Rutsch gespielt
+-- continues = how often a save point was loaded, 0 = played in one go
 CREATE TABLE IF NOT EXISTS scores (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   game VARCHAR(40) NOT NULL,

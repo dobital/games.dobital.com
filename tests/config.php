@@ -1,5 +1,5 @@
 <?php
-// Konfiguration der Tests. Zugang zur Testdatenbank über Umgebungsvariablen, siehe README.
+// Test configuration. Access to the test database via environment variables, see README.
 return [
     'base_url' => 'http://localhost:' . (getenv('PORTAL_TEST_PORT') ?: '8099'),
     'app_key' => str_repeat('ab', 32),
@@ -11,7 +11,7 @@ return [
     'mail' => ['transport' => 'log', 'from' => 'games@example.com', 'from_name' => 'Dobital Games', 'reply_to' => 'info@example.com'],
     'admin_emails' => ['chef@example.com'],
     'newsletter_batch' => 2,
-    'cron_key' => 'cron-schluessel-fuer-tests',
+    'cron_key' => 'test-cron-key-for-tests',
     'games_dir' => __DIR__ . '/fixtures/games',
     'play_dir' => __DIR__ . '/fixtures/play',
     'var_dir' => sys_get_temp_dir() . '/portal-test-' . (function_exists('posix_getuid') ? posix_getuid() : 0),

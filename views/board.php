@@ -1,5 +1,5 @@
 <?php
-// Bestenliste als Anzeigetafel: $entries, $game, $empty, optional $me (eigener Name)
+// Leaderboard as a scoreboard: $entries, $game, $empty, optionally $me (own name)
 use Portal\{Games, View};
 ?>
 <?php if (!$entries): ?>

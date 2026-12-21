@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace Portal;
 
-// Schutz vor untergeschobenen Formularen: Das Token im Formular passt nur zum Cookie dieses Browsers.
+// Protection against forged form submissions: the token in the form only matches this browser's cookie.
 final class Csrf
 {
     public static function token(): string
@@ -21,7 +21,7 @@ final class Csrf
         return '<input type="hidden" name="csrf" value="' . self::token() . '">';
     }
 
-    // Nach An- und Abmeldung: alte Formulare verlieren ihre Gültigkeit
+    // After login and logout: old forms lose their validity
     public static function rotate(): void
     {
         Http::setCookie('csrf', Crypto::token());

@@ -5,8 +5,8 @@ namespace Portal;
 
 final class Password
 {
-    public const MIN = 12; // gilt für neue Passwörter; ältere, kürzere bleiben gültig, bis sie jemand ändert
-    private const MAX_BYTES = 72; // Grenze von bcrypt, falls dem Webspace Argon2 fehlt
+    public const MIN = 12; // applies to new passwords; older, shorter ones stay valid until someone changes them
+    private const MAX_BYTES = 72; // bcrypt's limit, in case the web space lacks Argon2
 
     private const COMMON = ['1234567890', '0123456789', '0987654321', '12345678910', '123456789012', 'passwort123', 'passwort1234',
         'password123', 'password1234', 'password12', 'qwertzuiop', 'qwertyuiop', '1q2w3e4r5t', '1q2w3e4r5t6z', '1qay2wsx3edc',
@@ -24,7 +24,7 @@ final class Password
         return defined('PASSWORD_ARGON2ID') ? PASSWORD_ARGON2ID : PASSWORD_BCRYPT;
     }
 
-    // Ohne Konto wird gegen einen Platzhalter geprüft, damit die Antwort gleich lange dauert
+    // Without an account, a placeholder is checked so the response takes equally long
     public static function verify(string $password, ?string $hash): bool
     {
         static $dummy = null;
@@ -48,7 +48,7 @@ final class Password
         return password_needs_rehash($hash, self::algo());
     }
 
-    // Fehlertext oder null. $context: Name und E-Mail, die nicht im Passwort stecken sollen
+    // Error text or null. $context: name and email, which should not be inside the password
     public static function problem(string $password, array $context = []): ?string
     {
         if ((int) preg_match_all('/./us', $password) < self::MIN) {

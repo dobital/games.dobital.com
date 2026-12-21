@@ -5,10 +5,10 @@ namespace Portal;
 
 use RuntimeException;
 
-// Baut E-Mails (Text und HTML) und übergibt sie an SMTP, mail() oder – zur Entwicklung – an var/mail.
+// Builds emails (text and HTML) and hands them to SMTP, mail() or, for development, to var/mail.
 final class Mailer
 {
-    // $blocks: Absätze als Text; ['button' => Beschriftung, 'url' => Ziel] ergibt einen Knopf
+    // $blocks: paragraphs as text; ['button' => label, 'url' => target] makes a button
     public static function compose(string $subject, array $blocks): array
     {
         $text = [];
@@ -26,13 +26,13 @@ final class Mailer
         return ['subject' => $subject, 'text' => implode("\n\n", $text) . self::textFooter(), 'html' => self::frame($html)];
     }
 
-    // Fuß des Textteils, in der Sprache der E-Mail
+    // Footer of the text part, in the email's language
     public static function textFooter(): string
     {
         return "\n\n-- \nDobital Games\n" . Config::url() . "\n" . t('Impressum') . ': ' . Config::get('imprint_url') . "\n";
     }
 
-    // Gemeinsamer Rahmen; $footer ist fertiges HTML
+    // Shared frame; $footer is finished HTML
     public static function frame(string $html, string $footer = ''): string
     {
         $imprint = e((string) Config::get('imprint_url'));
@@ -72,7 +72,7 @@ final class Mailer
             $body .= "--$boundary\r\nContent-Type: $type; charset=utf-8\r\nContent-Transfer-Encoding: base64\r\n\r\n" . chunk_split(base64_encode($part)) . "\r\n";
         }
         $body .= "--$boundary--\r\n";
-        // Zeilenumbrüche in Kopfzeilen würden weitere Kopfzeilen einschleusen
+        // Line breaks in headers would inject further headers
         $headers = array_map(fn ($v) => (string) preg_replace('/[\r\n]+/', ' ', $v), $headers);
 
         match (Config::get('mail.transport')) {

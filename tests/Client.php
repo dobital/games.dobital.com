@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-// Kleiner Browser-Ersatz: merkt sich Cookies, folgt keinen Weiterleitungen
+// Small browser stand-in: remembers cookies, does not follow redirects
 final class Client
 {
     public array $cookies = [];
@@ -41,7 +41,7 @@ final class Client
         return $this->request('GET', $path);
     }
 
-    // Formular wie im Browser: vorher die Seite laden und ihr Token mitschicken
+    // Form like in a browser: load the page first and send its token along
     public function submit(string $page, string $action, array $fields): self
     {
         $this->get($page);
