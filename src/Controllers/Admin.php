@@ -6,13 +6,15 @@ namespace Portal\Controllers;
 use Portal\{Db, Games, Http, HttpError, Invites, Lang, Mailer, Markup, Newsletter, PlayerName, Response, Scores, Session, Users};
 use Throwable;
 
-// Admin area: only for addresses from admin_emails and only with two-factor login
+// Admin area: only with the admin role (or an address from admin_emails) and only with two-factor login
 final class Admin
 {
+    private const ROLE_NAMES = ['player' => 'Spieler', 'test-player' => 'Tester', 'admin' => 'Admin'];
+
     private static function guard(): array
     {
         $u = Session::user() ?? throw new HttpError(401);
-        if (!Users::isAdminAddress($u['email'])) {
+        if (Users::role($u) !== 'admin') {
             throw new HttpError(404); // Don't reveal that there is anything here
         }
         if (!Session::isAdmin()) {
@@ -42,6 +44,9 @@ final class Admin
         'renamed' => 'Spielname geändert.',
         'name' => 'Dieser Name geht nicht: Er ist vergeben, gesperrt oder entspricht nicht den Regeln.',
         'self' => 'Dein eigenes Konto kannst du hier nicht sperren oder löschen.',
+        'role' => 'Rolle gespeichert.',
+        'self-role' => 'Deine eigene Admin-Rolle kannst du nicht abgeben. Das muss ein anderer Admin tun.',
+        'config-admin' => 'Diese Adresse steht in admin_emails der Konfiguration und bleibt deshalb Admin.',
         'invited' => 'Einladung verschickt.',
         'withdrawn' => 'Einladung zurückgezogen. Der Link gilt nicht mehr.',
         'account-exists' => 'Zu dieser Adresse gibt es inzwischen ein Konto.',
@@ -73,14 +78,16 @@ final class Admin
 
     public static function players(): Response
     {
-        self::guard();
+        $admin = self::guard();
         $q = trim(Http::query('q'));
         $like = '%' . addcslashes($q, '%_\\') . '%';
         return self::page('players', 'Spieler', [
             'q' => $q,
-            'players' => Db::all('SELECT u.id, u.name, u.email, u.status, u.newsletter, u.created_at, u.last_login_at,
+            'players' => Db::all('SELECT u.id, u.name, u.email, u.status, u.role, u.totp_secret IS NOT NULL AS mfa, u.newsletter, u.created_at, u.last_login_at,
                     (SELECT COUNT(*) FROM scores s WHERE s.user_id = u.id) AS scores
                 FROM users u WHERE u.name LIKE ? OR u.email LIKE ? ORDER BY u.id DESC LIMIT 100', [$like, $like]),
+            'roles' => self::ROLE_NAMES,
+            'me' => (int) $admin['id'],
         ]);
     }
 
@@ -90,10 +97,30 @@ final class Admin
         $user = Users::byId((int) $id) ?? throw new HttpError(404);
         $action = Http::post('action');
         $back = fn (string $m): Response => Response::redirect("/admin/players?m=$m");
-        if ((int) $user['id'] === (int) $admin['id'] && $action !== 'rename') {
+        $self = (int) $user['id'] === (int) $admin['id'];
+        if ($self && $action !== 'rename' && $action !== 'role') {
             return $back('self');
         }
         switch ($action) {
+            case 'role':
+                $role = Http::post('role');
+                if (!in_array($role, Users::ROLES, true)) {
+                    throw new HttpError(400, 'Unbekannte Rolle.');
+                }
+                // Nobody gives up their own admin role: that way there is always one admin left
+                if ($role !== 'admin' && Users::role($user) === 'admin') {
+                    if ($self) {
+                        return $back('self-role');
+                    }
+                    if (Users::isAdminAddress($user['email'])) {
+                        return $back('config-admin');
+                    }
+                }
+                if ($role !== $user['role']) {
+                    Db::run('UPDATE users SET role = ? WHERE id = ?', [$role, $user['id']]);
+                    self::log($admin, 'Rolle geändert', $user['name'] . ': ' . self::ROLE_NAMES[$user['role']] . ' → ' . self::ROLE_NAMES[$role]);
+                }
+                return $back('role');
             case 'block':
                 Db::run("UPDATE users SET status = 'blocked' WHERE id = ? AND status = 'active'", [$user['id']]);
                 Session::destroyAll((int) $user['id']);
@@ -130,7 +157,7 @@ final class Admin
         return self::page('scores', 'Highscores', [
             'game' => $game,
             'games' => Games::all(),
-            'lists' => ['Alle Zeiten' => Scores::top($slug, 50), 'Letzte 24 Stunden' => Scores::day($slug, 50), 'Mit Speicherpunkten' => Scores::top($slug, 50, true)],
+            'lists' => ['Alle Zeiten' => Scores::top($slug, 50), 'Letzte 24 Stunden' => Scores::day($slug, 50), 'Ab späterem Level' => Scores::top($slug, 50, true)],
         ]);
     }
 

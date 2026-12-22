@@ -5,6 +5,8 @@ return [
     'prefix' => 'cc', // prefix of the function names in validate.php
     'lang_key' => 'chromachute.lang', // where the game stores its language; the portal sets it when the language is switched
     'order' => 2,
+    // false: only test players and admins see the game (page, files, API), its results stay out of public leaderboards
+    'published' => true,
     'genre' => ['de' => 'Puzzle', 'en' => 'Puzzle', 'fr' => 'Réflexion'],
     'tagline' => [
         'de' => 'Kristalle fangen, Linien verschmelzen.',
@@ -25,6 +27,8 @@ return [
     'max_hours' => 6,
     // Only enable once the game itself can save and load: this decides whether the portal advertises it
     'saves' => false,
+    // Only enable once the game offers the level choice to logged-in players: this decides whether the portal advertises it
+    'level_choice' => true,
     // What a save point may contain besides stage and points: field => [min, max]
     'save_state' => ['lives' => [1, 5]],
     // Exclusive levels: id => title (one text or per language), data in exclusive/<id>.json

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 require __DIR__ . '/../src/bootstrap.php';
 
-use Portal\{Cleanup, Config, Csrf, GameApi, Http, HttpError, MailQueue, Response};
+use Portal\{Cleanup, Config, Csrf, GameApi, Http, HttpError, MailQueue, PlayFiles, Response};
 use Portal\Controllers\{Account, Admin, Auth, Site};
 
 $routes = [
@@ -113,6 +113,9 @@ function dispatch(array $routes, array $withoutCsrf, array $legacy, array $legac
     if (preg_match('#^/play/([a-z0-9-]+)/api/([a-z]+)\.php$#', $path, $m)) {
         return GameApi::handle($m[1], $m[2]);
     }
+    if (preg_match('#^/play/([a-z0-9-]+)(/|$)#', $path, $m)) {
+        return PlayFiles::serve($m[1]);
+    }
     $known = false;
     foreach ($routes as $route => $handler) {
         [$verb, $pattern] = explode(' ', $route);
@@ -131,11 +134,12 @@ function dispatch(array $routes, array $withoutCsrf, array $legacy, array $legac
     throw new HttpError($known ? 405 : 404);
 }
 
+// The games' API answers in JSON, even when something goes wrong
+$api = (bool) preg_match('#^/play/[^/]+/api/#', Http::path());
 ob_start();
 try {
     $response = dispatch($routes, $withoutCsrf, $legacy, $legacyQuery);
 } catch (HttpError $e) {
-    $api = str_starts_with(Http::path(), '/play/');
     if ($api) {
         $response = Response::json(['ok' => false, 'error' => 'error'], $e->status);
     } elseif ($e->status === 401) {
@@ -151,7 +155,7 @@ try {
 } catch (Throwable $e) {
     // Details belong in the log, not on the page
     error_log('Portal: ' . $e::class . ': ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
-    $response = str_starts_with(Http::path(), '/play/')
+    $response = $api
         ? new Response('{"ok":false,"error":"server"}', 500, ['Content-Type' => 'application/json; charset=utf-8'])
         : new Response('<!doctype html><html lang="' . Portal\Lang::current() . '"><meta charset="utf-8"><title>' . e(t('Fehler')) . '</title><h1>' . e(t('Hier klemmt gerade etwas')) . '</h1><p>' . e(t('Bitte versuche es in ein paar Minuten noch einmal.')) . '</p></html>', 500);
 }

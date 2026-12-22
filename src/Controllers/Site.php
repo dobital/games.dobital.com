@@ -10,7 +10,7 @@ final class Site
 {
     public static function home(): Response
     {
-        $games = Games::all();
+        $games = Games::visible();
         $day = [];
         foreach ($games as $slug => $game) {
             $day[$slug] = Scores::day($slug, 3);

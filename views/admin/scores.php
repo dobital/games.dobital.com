@@ -2,7 +2,7 @@
 <div class="wrap admin">
   <h1>Highscores</h1>
   <?= View::render('admin/nav', ['notice' => $notice]) ?>
-  <p><?php foreach ($games as $slug => $g): ?><a class="chip" href="/admin/highscores?game=<?= e($slug) ?>"<?= $slug === $game['slug'] ? ' aria-current="true"' : '' ?>><?= e($g['title']) ?></a> <?php endforeach ?></p>
+  <p><?php foreach ($games as $slug => $g): ?><a class="chip" href="/admin/highscores?game=<?= e($slug) ?>"<?= $slug === $game['slug'] ? ' aria-current="true"' : '' ?>><?= e($g['title']) ?><?= $g['published'] ? '' : ' (unveröffentlicht)' ?></a> <?php endforeach ?></p>
   <?php foreach ($lists as $label => $entries): ?>
     <h2><?= e($label) ?></h2>
     <?php if (!$entries): ?><p>Keine Einträge.</p><?php else: ?>

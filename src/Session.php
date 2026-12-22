@@ -77,10 +77,18 @@ final class Session
         }
     }
 
+    // Admin role and logged in with two-factor
     public static function isAdmin(): bool
     {
         $u = self::load();
-        return $u !== null && Users::isAdminAddress($u['email']) && $u['totp_secret'] !== null && (bool) $u['session_mfa'];
+        return $u !== null && Users::role($u) === 'admin' && $u['totp_secret'] !== null && (bool) $u['session_mfa'];
+    }
+
+    // Test player or admin: may see and play games that are not published yet
+    public static function isTester(): bool
+    {
+        $u = self::load();
+        return $u !== null && Users::isTester($u);
     }
 
     public static function destroy(): void

@@ -8,7 +8,7 @@
   <p>Die Spiele merken sich Ergebnisse, Sprache und Ton zusätzlich im Speicher deines Browsers. Diese Daten werden nicht an uns übertragen.</p>
 
   <h2>Konto</h2>
-  <p>Für ein Konto speichern wir Spielname, E-Mail-Adresse, Passwort (nur als Hash, nicht lesbar), Zeitpunkt von Registrierung, Bestätigung und letzter Anmeldung, die Sprache für E-Mails sowie deine Highscores und Speicherpunkte. Spielname und Highscores sind öffentlich. Rechtsgrundlage ist der Nutzungsvertrag (Art. 6 Abs. 1 lit. b DSGVO). Wer unter 16 ist, braucht für ein Konto das Einverständnis der Eltern.</p>
+  <p>Für ein Konto speichern wir Spielname, E-Mail-Adresse, Passwort (nur als Hash, nicht lesbar), Zeitpunkt von Registrierung, Bestätigung und letzter Anmeldung, die Sprache für E-Mails sowie deine Highscores, geschafften Level und Speicherpunkte. Spielname und Highscores sind öffentlich. Rechtsgrundlage ist der Nutzungsvertrag (Art. 6 Abs. 1 lit. b DSGVO). Wer unter 16 ist, braucht für ein Konto das Einverständnis der Eltern.</p>
   <p>Bestätigst du deine E-Mail-Adresse nicht innerhalb von <?= Users::CONFIRM_HOURS ?> Stunden, löschen wir die Angaben. Dein Konto kannst du jederzeit selbst löschen. Dann entfernen wir alle zugehörigen Daten sofort. Vom Spielnamen bleibt 90 Tage lang eine verschlüsselte Prüfsumme, damit ihn niemand übernimmt.</p>
 
   <h2>Einladungen</h2>

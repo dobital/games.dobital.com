@@ -8,7 +8,7 @@
   <p>Les jeux mémorisent aussi les résultats, la langue et le son dans le stockage de ton navigateur. Ces données ne nous sont pas transmises.</p>
 
   <h2>Compte</h2>
-  <p>Pour un compte, nous enregistrons ton nom de joueur, ton adresse e-mail, ton mot de passe (uniquement sous forme de hachage, illisible), la date de l’inscription, de la confirmation et de la dernière connexion, la langue des e-mails ainsi que tes meilleurs scores et points de sauvegarde. Le nom de joueur et les meilleurs scores sont publics. La base légale est le contrat d’utilisation (art. 6, par. 1, point b du RGPD). Si tu as moins de 16 ans, il te faut l’accord de tes parents pour créer un compte.</p>
+  <p>Pour un compte, nous enregistrons ton nom de joueur, ton adresse e-mail, ton mot de passe (uniquement sous forme de hachage, illisible), la date de l’inscription, de la confirmation et de la dernière connexion, la langue des e-mails ainsi que tes meilleurs scores, niveaux réussis et points de sauvegarde. Le nom de joueur et les meilleurs scores sont publics. La base légale est le contrat d’utilisation (art. 6, par. 1, point b du RGPD). Si tu as moins de 16 ans, il te faut l’accord de tes parents pour créer un compte.</p>
   <p>Si tu ne confirmes pas ton adresse e-mail dans les <?= Users::CONFIRM_HOURS ?> heures, nous supprimons les données. Tu peux supprimer ton compte toi-même à tout moment. Nous effaçons alors immédiatement toutes les données associées. Une empreinte chiffrée du nom de joueur reste 90 jours pour que personne ne puisse le reprendre.</p>
 
   <h2>Invitations</h2>

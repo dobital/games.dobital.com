@@ -5,7 +5,8 @@ namespace Portal;
 
 // Game API under /play/<slug>/api/. start, level, submit and scores behave like the
 // PHP API every game brings along, so the games run unchanged. New is everything around
-// the account: me, saves, save and exclusive. The server always computes the points with the game's rules.
+// the account: me, saves, save, exclusive and starting at a completed level. The server always computes
+// the points with the game's rules.
 final class GameApi
 {
     public const SLOTS = 3;
@@ -13,7 +14,7 @@ final class GameApi
     public static function handle(string $slug, string $endpoint): Response
     {
         $methods = ['start' => 'POST', 'level' => 'POST', 'submit' => 'POST', 'save' => 'POST', 'scores' => 'GET', 'me' => 'GET', 'saves' => 'GET', 'exclusive' => 'GET'];
-        $game = Games::all()[$slug] ?? null;
+        $game = Games::visible()[$slug] ?? null; // unpublished: only for test players and admins
         if (!$game || !$game['installed'] || !isset($methods[$endpoint])) {
             return self::fail('not_found', 404);
         }
@@ -41,17 +42,26 @@ final class GameApi
         return Response::json(['ok' => false, 'error' => $error], $status);
     }
 
-    // Who is playing? Lets a game control name entry, "continue" and exclusive levels.
+    // Who is playing? Lets a game control name entry, language, level choice, "continue" and exclusive levels.
     private static function me(array $game): Response
     {
         $u = Session::user();
         return self::ok([
             'member' => $u !== null,
             'name' => $u['name'] ?? null,
+            'lang' => Lang::current(),
+            'unlocked' => $u ? self::unlocked($game, (int) $u['id']) : 1,
             'slots' => self::SLOTS,
             'saves' => $u ? self::saveList($game, (int) $u['id']) : [],
             'exclusive' => self::exclusiveList($game),
         ]);
+    }
+
+    // Highest level a new game may start at: every completed level, level 1 always
+    private static function unlocked(array $game, int $userId): int
+    {
+        $done = (int) Db::value('SELECT level_done FROM progress WHERE user_id = ? AND game = ?', [$userId, $game['slug']]);
+        return max(1, min($done, Games::maxLevel($game['slug'])));
     }
 
     private static function scores(array $game): Response
@@ -59,7 +69,7 @@ final class GameApi
         return self::ok(['scores' => Scores::top($game['slug'], 10), 'day' => Scores::day($game['slug'], 5)]);
     }
 
-    // New game; with save: starting from this save point
+    // New game; with save: starting from this save point, with level: at a level the player has completed
     private static function start(array $game, array $in): Response
     {
         $u = Session::user();
@@ -79,6 +89,15 @@ final class GameApi
             }
         }
         $level = (int) ($save['level'] ?? 1);
+        if (!$save && isset($in['level']) && $in['level'] !== 1) {
+            if (!$u) {
+                return self::fail('login', 401);
+            }
+            if (!is_int($in['level']) || $in['level'] < 1 || $in['level'] > self::unlocked($game, (int) $u['id'])) {
+                return self::fail('locked', 403);
+            }
+            $level = $in['level'];
+        }
         $total = (int) ($save['score'] ?? 0);
         $id = bin2hex(random_bytes(16));
         Db::run('INSERT INTO runs (id, game, user_id, started, last_report, first_level, next_level, total, continues, ip_hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
@@ -141,6 +160,11 @@ final class GameApi
             $score = Games::rule($game, 'level_score', $stats, $data, true);
             Db::run('INSERT INTO run_levels (run_id, level, score, seconds, stats) VALUES (?, ?, ?, ?, ?)', [$run['id'], $stats['level'], $score, $seconds, json_encode($stats)]);
             Db::run('UPDATE runs SET next_level = next_level + 1, total = total + ?, last_report = ? WHERE id = ?', [$score, microtime(true), $run['id']]);
+            if ($run['user_id'] !== null) {
+                Db::run('INSERT INTO progress (user_id, game, level_done, updated_at) VALUES (?, ?, ?, ?)
+                    ON DUPLICATE KEY UPDATE updated_at = IF(level_done < VALUES(level_done), VALUES(updated_at), updated_at), level_done = GREATEST(level_done, VALUES(level_done))',
+                    [$run['user_id'], $game['slug'], $stats['level'], Db::time()]);
+            }
             return self::ok(['score' => $score]);
         });
     }
@@ -186,9 +210,9 @@ final class GameApi
                 }
                 $total += Games::rule($game, 'level_score', $partial, $data, false);
             }
-            $continued = (int) $run['continues'] > 0;
-            Db::run('INSERT INTO scores (game, run_id, user_id, guest_name, score, level, victory, continues, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-                [$game['slug'], $run['id'], $u['id'] ?? null, $guest, $total, min($next, $max), $partial === null, $run['continues'], Db::time()]);
+            $continued = (int) $run['continues'] > 0 || (int) $run['first_level'] > 1;
+            Db::run('INSERT INTO scores (game, run_id, user_id, guest_name, score, level, victory, continues, first_level, test, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                [$game['slug'], $run['id'], $u['id'] ?? null, $guest, $total, min($next, $max), $partial === null, $run['continues'], $run['first_level'], !$game['published'], Db::time()]);
             Db::run("UPDATE runs SET status = 'done', total = ?, user_id = ? WHERE id = ?", [$total, $u['id'] ?? null, $run['id']]);
             return self::ok([
                 'score' => $total,

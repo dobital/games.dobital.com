@@ -5,6 +5,8 @@ return [
     'prefix' => 'sb', // prefix of the function names in validate.php
     'lang_key' => 'starbugs.lang', // where the game stores its language; the portal sets it when the language is switched
     'order' => 1,
+    // false: only test players and admins see the game (page, files, API), its results stay out of public leaderboards
+    'published' => true,
     'genre' => 'Shooter',
     'tagline' => [
         'de' => 'Kammerjäger im Weltall.',
@@ -25,6 +27,8 @@ return [
     'max_hours' => 4,
     // Only enable once the game itself can save and load: this decides whether the portal advertises it
     'saves' => false,
+    // Only enable once the game offers the level choice to logged-in players: this decides whether the portal advertises it
+    'level_choice' => true,
     // What a save point may contain besides level and points: field => [min, max]
     'save_state' => [
         'lives' => [1, 9],

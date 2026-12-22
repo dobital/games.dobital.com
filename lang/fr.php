@@ -1,10 +1,11 @@
 <?php
-// Französisch: deutscher Text => Übersetzung. Platzhalter wie {name} bleiben stehen.
-// Neue Texte im Code mit t('…') schreiben und hier ergänzen; tests/run.php meldet fehlende.
+// French: German text => translation. Placeholders like {name} stay as they are.
+// Write new texts in the code with t('…') and add them here; tests/run.php reports missing ones.
 return [
     '(mit Konto)' => '(avec un compte)',
     '3 bis 10 Zeichen: Buchstaben, Ziffern und Leerzeichen' => '3 à 10 caractères : lettres, chiffres et espaces',
     'Ab jetzt meldest du dich mit {email} an.' => 'Désormais, tu te connectes avec {email}.',
+    'Ab späterem Level' => 'Départ à un niveau avancé',
     'Abbrechen' => 'Annuler',
     'Abmelden' => 'Se déconnecter',
     'Adresse bestätigen' => 'Confirmer l’adresse',
@@ -92,7 +93,6 @@ return [
     'E-Mail-Adresse ändern' => 'Changer d’adresse e-mail',
     'Einrichten' => 'Configurer',
     'Einschalten' => 'Activer',
-    'Ergebnisse mit geladenem Speicherpunkt stehen in einer eigenen Liste.' => 'Les résultats obtenus avec un point de sauvegarde chargé ont leur propre liste.',
     'Exklusive Level' => 'Niveaux exclusifs',
     'Falls der Knopf nicht geht:' => 'Si le bouton ne fonctionne pas :',
     'Fehler' => 'Erreur',
@@ -129,6 +129,7 @@ return [
     'Lege in deiner Authenticator-App (zum Beispiel Aegis, 2FAS oder Google Authenticator) ein neues Konto an und gib diesen Schlüssel ein:' => 'Ajoute un nouveau compte dans ton application d’authentification (par exemple Aegis, 2FAS ou Google Authenticator) et saisis cette clé :',
     'Letzte 24 Stunden' => 'Dernières 24 heures',
     'Level' => 'Niveau',
+    'Levelwahl' => 'Choix du niveau',
     'Link an die neue Adresse schicken' => 'Envoyer le lien à la nouvelle adresse',
     'Link nicht mehr gültig' => 'Lien expiré',
     'Link schicken' => 'Envoyer le lien',
@@ -137,9 +138,10 @@ return [
     'Löscht dein Konto mit allen Highscores und Speicherpunkten sofort und endgültig. Dein Spielname bleibt noch 90 Tage gesperrt, damit ihn niemand übernimmt.' => 'Supprime ton compte avec tous tes meilleurs scores et points de sauvegarde, immédiatement et définitivement. Ton nom de joueur reste bloqué 90 jours pour que personne ne le reprenne.',
     'Melde dich an und schalte den Newsletter in deinem Konto aus.' => 'Connecte-toi et désactive la newsletter dans ton compte.',
     'Mindestens {n} Zeichen.' => 'Au moins {n} caractères.',
-    'Mit Speicherpunkten' => 'Avec points de sauvegarde',
+    'Mit Konto kannst du ein neues Spiel auf jedem Level beginnen, das du schon geschafft hast.' => 'Avec un compte, tu peux commencer une nouvelle partie à n’importe quel niveau déjà réussi.',
     'Neue Adresse bestätigen' => 'Confirmer la nouvelle adresse',
     'Neue E-Mail-Adresse' => 'Nouvelle adresse e-mail',
+    'Neue Spiele auf jedem geschafften Level beginnen.' => 'Commencer une nouvelle partie à n’importe quel niveau déjà réussi.',
     'Neue Spiele und Level zuerst erfahren.' => 'Sois le premier informé des nouveaux jeux et niveaux.',
     'Neuen Link anfordern' => 'Demander un nouveau lien',
     'Neues Passwort' => 'Nouveau mot de passe',
@@ -180,6 +182,7 @@ return [
     'Spiel' => 'Jeu',
     'Spiele' => 'Jeux',
     'Spiele von' => 'Des jeux de',
+    'Spiele, die nicht auf dem ersten Level beginnen, stehen in einer eigenen Liste.' => 'Les parties qui ne commencent pas au premier niveau ont leur propre liste.',
     'Spielen' => 'Jouer',
     'Spielen geht ohne Konto. Mit Konto bleibt dein Name stehen.' => 'On peut jouer sans compte. Avec un compte, ton nom reste au classement.',
     'Spielname' => 'Nom de joueur',
@@ -232,7 +235,7 @@ return [
     'Öffne deine Authenticator-App und gib den sechsstelligen Code ein. Ein Wiederherstellungscode geht auch.' => 'Ouvre ton application d’authentification et saisis le code à six chiffres. Un code de récupération fonctionne aussi.',
     '„{name}“ ist nicht verfügbar oder einem vorhandenen Namen zu ähnlich.' => '« {name} » n’est pas disponible ou ressemble trop à un nom existant.',
     '„{name}“ wurde gerade eben vergeben. Bitte wähle einen anderen Spielnamen.' => '« {name} » vient d’être pris. Choisis un autre nom de joueur.',
-    // Einladungen
+    // Invitations
     'Einladung zu Dobital Games' => 'Invitation à Dobital Games',
     'du bist zu Dobital Games eingeladen: selbst gebaute Spiele, direkt im Browser.' => 'Tu es invité sur Dobital Games : des jeux faits maison, directement dans ton navigateur.',
     'Einladung annehmen' => 'Accepter l’invitation',
@@ -245,7 +248,10 @@ return [
     'Neue Konten gibt es gerade nur mit Einladung.' => 'Pour l’instant, les nouveaux comptes sont uniquement sur invitation.',
     'Du bist eingeladen! Such dir einen Spielnamen und ein Passwort aus, dann kann es losgehen.' => 'Tu es invité ! Choisis un nom de joueur et un mot de passe, et c’est parti.',
     'An diese Adresse kam deine Einladung. Ändern kannst du sie später im Konto.' => 'Ton invitation a été envoyée à cette adresse. Tu pourras la changer plus tard dans ton compte.',
-    // Passwort wiederholen
+    // Repeat password
     'Neues Passwort wiederholen' => 'Répète le nouveau mot de passe',
     'Die beiden neuen Passwörter stimmen nicht überein.' => 'Les deux nouveaux mots de passe ne correspondent pas.',
+    // Games that are not published yet (test players only)
+    'Noch nicht öffentlich' => 'Pas encore public',
+    'Dieses Spiel ist noch nicht veröffentlicht. Nur Tester und die Verwaltung sehen es, Ergebnisse aus der Testphase kommen in keine öffentliche Bestenliste.' => 'Ce jeu n’est pas encore publié. Seuls les testeurs et l’administration le voient, et les résultats de la phase de test n’apparaîtront dans aucun classement public.',
 ];

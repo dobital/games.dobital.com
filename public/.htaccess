@@ -1,4 +1,4 @@
-# Anything that is not a file is answered by index.php
+# Anything that is not a file is answered by index.php, and so is everything under play/ (the games)
 Options -Indexes
 DirectoryIndex index.php index.html
 <FilesMatch "^\.">
@@ -14,31 +14,18 @@ DirectoryIndex index.php index.html
   RewriteCond %{HTTP_HOST} !^(localhost|127\.0\.0\.1)(:\d+)?$
   RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
 
-  # Game API
-  RewriteRule ^play/[a-z0-9-]+/api/ index.php [L]
+  # Games and their API: index.php checks whether the game is published and then delivers the files
+  RewriteRule ^play(/|$) index.php [L]
 
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteCond %{REQUEST_FILENAME} !-d
   RewriteRule ^ index.php [L]
 </IfModule>
 
-# No PHP runs in the games folder, even if some ends up there by mistake
-<IfModule mod_rewrite.c>
-  RewriteRule ^play/(?!.*/api/).*\.(php\d?|phtml|phar)$ - [F,NC,L]
-</IfModule>
-
 <IfModule mod_headers.c>
   Header always set X-Content-Type-Options "nosniff"
-  # Games: own scripts, images from memory (Phaser), no third-party servers
-  <If "%{REQUEST_URI} =~ m#^/play/# && %{REQUEST_URI} !~ m#/api/#">
-    Header always set Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
-    Header always set Referrer-Policy "same-origin"
-    Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
-  </If>
+  # The headers for the games (CSP, caching) come from src/PlayFiles.php
   <If "%{REQUEST_URI} =~ m#^/assets/#">
     Header set Cache-Control "public, max-age=2592000"
-  </If>
-  <If "%{REQUEST_URI} =~ m#^/play/.*(/|index\.html)$#">
-    Header set Cache-Control "no-cache"
   </If>
 </IfModule>

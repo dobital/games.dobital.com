@@ -34,6 +34,21 @@ final class Users
         return in_array($email, array_map('strtolower', (array) Config::get('admin_emails')), true);
     }
 
+    public const ROLES = ['player', 'test-player', 'admin'];
+
+    // The role set in the admin area. An address from admin_emails is always admin: that is how the first
+    // admin gets in, and whoever runs the server cannot lock themselves out.
+    public static function role(array $user): string
+    {
+        return self::isAdminAddress($user['email']) ? 'admin' : $user['role'];
+    }
+
+    // Test players and admins also see games that are not published yet
+    public static function isTester(array $user): bool
+    {
+        return in_array(self::role($user), ['test-player', 'admin'], true);
+    }
+
     // ---- Registration ----
 
     // Creates an unconfirmed account and sends the confirmation link. Name, email and password are
@@ -250,9 +265,11 @@ final class Users
                 'newsletter' => (bool) $user['newsletter'],
                 'zwei_faktor' => $user['totp_secret'] !== null,
                 'sprache' => $user['lang'],
+                'rolle' => self::role($user),
             ],
             'einwilligungen' => Db::all('SELECT type, granted, wording, source, created_at FROM consents WHERE user_id = ? ORDER BY id', $id),
-            'highscores' => Db::all('SELECT game, score, level, victory, continues, created_at FROM scores WHERE user_id = ? ORDER BY id', $id),
+            'highscores' => Db::all('SELECT game, score, level, victory, continues, first_level, created_at FROM scores WHERE user_id = ? ORDER BY id', $id),
+            'geschaffte_level' => Db::all('SELECT game, level_done, updated_at FROM progress WHERE user_id = ? ORDER BY game', $id),
             'speicherpunkte' => Db::all('SELECT game, slot, level, score, state, created_at FROM saves WHERE user_id = ? ORDER BY game, slot', $id),
             'anmeldungen' => Db::all('SELECT user_agent, created_at, last_seen_at FROM sessions WHERE user_id = ? ORDER BY created_at', $id),
         ];

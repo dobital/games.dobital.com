@@ -29,8 +29,9 @@ return [
         ],
     ],
 
-    // Accounts with these confirmed email addresses may enter the admin area (/admin)
-    // once they have set up two-factor login.
+    // Accounts with these confirmed email addresses are always admins, whatever role the account has:
+    // the way in for the first admin. Further admins and test players get their role in the admin area.
+    // The admin area (/admin) still needs two-factor login.
     'admin_emails' => ['info@dobital.com'],
 
     // Newsletter: at most this many emails per cron run. Adjust to your web host's limit.

@@ -7,7 +7,8 @@ use RuntimeException;
 
 // Game directory: every game has games/<slug>/game.php with its details. The validation rules
 // (validate.php, gamedata.json) and the playable files (public/play/<slug>) come from the game's build
-// and are added with bin/import-game.php.
+// and are added with bin/import-game.php. A game with 'published' => false only exists for test players
+// and admins: page, files and API answer everyone else with 404.
 final class Games
 {
     private static ?array $all = null;
@@ -25,6 +26,7 @@ final class Games
                     'level_word' => 'Level',
                     'save_state' => [],
                     'exclusive' => [],
+                    'published' => true,
                     'installed' => is_file(Config::get('play_dir') . "/$slug/index.html") && is_file(dirname($file) . '/validate.php') && is_file(dirname($file) . '/gamedata.json'),
                 ];
             }
@@ -34,9 +36,15 @@ final class Games
         return self::$all;
     }
 
+    // The games the visitor may see: all published ones, for test players and admins also the others
+    public static function visible(): array
+    {
+        return array_filter(self::all(), fn (array $game): bool => $game['published'] || Session::isTester());
+    }
+
     public static function get(string $slug): array
     {
-        return self::all()[$slug] ?? throw new HttpError(404);
+        return self::visible()[$slug] ?? throw new HttpError(404);
     }
 
     public static function data(string $slug): array
@@ -91,6 +99,6 @@ final class Games
     // The keys under which the games store their language in the browser
     public static function langKeys(): array
     {
-        return array_values(array_filter(array_column(self::all(), 'lang_key')));
+        return array_values(array_filter(array_column(self::visible(), 'lang_key')));
     }
 }

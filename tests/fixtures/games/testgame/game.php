@@ -8,6 +8,7 @@ return [
     'description' => 'Nur für Tests.',
     'facts' => [],
     'saves' => true,
+    'level_choice' => true,
     'save_state' => ['lives' => [1, 5], 'loadout' => ['laser' => [0, 2]]],
     'exclusive' => ['bonus' => 'Bonuslevel'],
 ];

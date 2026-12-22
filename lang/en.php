@@ -1,10 +1,11 @@
 <?php
-// Englisch: deutscher Text => Übersetzung. Platzhalter wie {name} bleiben stehen.
-// Neue Texte im Code mit t('…') schreiben und hier ergänzen; tests/run.php meldet fehlende.
+// English: German text => translation. Placeholders like {name} stay as they are.
+// Write new texts in the code with t('…') and add them here; tests/run.php reports missing ones.
 return [
     '(mit Konto)' => '(with an account)',
     '3 bis 10 Zeichen: Buchstaben, Ziffern und Leerzeichen' => '3 to 10 characters: letters, digits and spaces',
     'Ab jetzt meldest du dich mit {email} an.' => 'From now on, you log in with {email}.',
+    'Ab späterem Level' => 'From a later level',
     'Abbrechen' => 'Cancel',
     'Abmelden' => 'Log out',
     'Adresse bestätigen' => 'Confirm address',
@@ -92,7 +93,6 @@ return [
     'E-Mail-Adresse ändern' => 'Change email address',
     'Einrichten' => 'Set up',
     'Einschalten' => 'Turn on',
-    'Ergebnisse mit geladenem Speicherpunkt stehen in einer eigenen Liste.' => 'Results that loaded a save point have their own list.',
     'Exklusive Level' => 'Exclusive levels',
     'Falls der Knopf nicht geht:' => 'If the button doesn’t work:',
     'Fehler' => 'Error',
@@ -129,6 +129,7 @@ return [
     'Lege in deiner Authenticator-App (zum Beispiel Aegis, 2FAS oder Google Authenticator) ein neues Konto an und gib diesen Schlüssel ein:' => 'Add a new account in your authenticator app (for example Aegis, 2FAS or Google Authenticator) and enter this key:',
     'Letzte 24 Stunden' => 'Last 24 hours',
     'Level' => 'Level',
+    'Levelwahl' => 'Level select',
     'Link an die neue Adresse schicken' => 'Send link to the new address',
     'Link nicht mehr gültig' => 'Link no longer valid',
     'Link schicken' => 'Send link',
@@ -137,9 +138,10 @@ return [
     'Löscht dein Konto mit allen Highscores und Speicherpunkten sofort und endgültig. Dein Spielname bleibt noch 90 Tage gesperrt, damit ihn niemand übernimmt.' => 'Deletes your account with all high scores and save points, immediately and permanently. Your player name stays blocked for 90 days so nobody else can take it.',
     'Melde dich an und schalte den Newsletter in deinem Konto aus.' => 'Log in and turn off the newsletter in your account.',
     'Mindestens {n} Zeichen.' => 'At least {n} characters.',
-    'Mit Speicherpunkten' => 'With save points',
+    'Mit Konto kannst du ein neues Spiel auf jedem Level beginnen, das du schon geschafft hast.' => 'With an account you can start a new game at any level you have already completed.',
     'Neue Adresse bestätigen' => 'Confirm new address',
     'Neue E-Mail-Adresse' => 'New email address',
+    'Neue Spiele auf jedem geschafften Level beginnen.' => 'Start new games at any level you have completed.',
     'Neue Spiele und Level zuerst erfahren.' => 'Be the first to hear about new games and levels.',
     'Neuen Link anfordern' => 'Request a new link',
     'Neues Passwort' => 'New password',
@@ -180,6 +182,7 @@ return [
     'Spiel' => 'Game',
     'Spiele' => 'Games',
     'Spiele von' => 'Games by',
+    'Spiele, die nicht auf dem ersten Level beginnen, stehen in einer eigenen Liste.' => 'Games that don’t start at the first level have their own list.',
     'Spielen' => 'Play',
     'Spielen geht ohne Konto. Mit Konto bleibt dein Name stehen.' => 'You can play without an account. With one, your name stays on the board.',
     'Spielname' => 'Player name',
@@ -232,7 +235,7 @@ return [
     'Öffne deine Authenticator-App und gib den sechsstelligen Code ein. Ein Wiederherstellungscode geht auch.' => 'Open your authenticator app and enter the six-digit code. A recovery code works too.',
     '„{name}“ ist nicht verfügbar oder einem vorhandenen Namen zu ähnlich.' => '“{name}” is not available or too similar to an existing name.',
     '„{name}“ wurde gerade eben vergeben. Bitte wähle einen anderen Spielnamen.' => '“{name}” was just taken. Please choose another player name.',
-    // Einladungen
+    // Invitations
     'Einladung zu Dobital Games' => 'Invitation to Dobital Games',
     'du bist zu Dobital Games eingeladen: selbst gebaute Spiele, direkt im Browser.' => 'You’re invited to Dobital Games: home-made games, right in your browser.',
     'Einladung annehmen' => 'Accept invitation',
@@ -245,7 +248,10 @@ return [
     'Neue Konten gibt es gerade nur mit Einladung.' => 'New accounts are currently by invitation only.',
     'Du bist eingeladen! Such dir einen Spielnamen und ein Passwort aus, dann kann es losgehen.' => 'You’re invited! Pick a player name and a password, and you’re ready to go.',
     'An diese Adresse kam deine Einladung. Ändern kannst du sie später im Konto.' => 'Your invitation was sent to this address. You can change it later in your account.',
-    // Passwort wiederholen
+    // Repeat password
     'Neues Passwort wiederholen' => 'Repeat new password',
     'Die beiden neuen Passwörter stimmen nicht überein.' => 'The two new passwords don’t match.',
+    // Games that are not published yet (test players only)
+    'Noch nicht öffentlich' => 'Not public yet',
+    'Dieses Spiel ist noch nicht veröffentlicht. Nur Tester und die Verwaltung sehen es, Ergebnisse aus der Testphase kommen in keine öffentliche Bestenliste.' => 'This game isn’t published yet. Only testers and admins can see it, and results from the test phase won’t appear on any public leaderboard.',
 ];

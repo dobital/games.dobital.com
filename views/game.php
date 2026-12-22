@@ -6,6 +6,7 @@ $me = $user['name'] ?? null;
   <svg class="ring" viewBox="0 0 1200 520" aria-hidden="true" preserveAspectRatio="xMidYMid slice"><ellipse cx="960" cy="270" rx="520" ry="120" transform="rotate(-17 960 270)"/></svg>
   <div class="wrap two">
     <div>
+      <?php if (!$game['published']): ?><p class="notice" role="status"><?= e(t('Dieses Spiel ist noch nicht veröffentlicht. Nur Tester und die Verwaltung sehen es, Ergebnisse aus der Testphase kommen in keine öffentliche Bestenliste.')) ?></p><?php endif ?>
       <p class="genre"><?= e(Games::text($game, 'genre')) ?></p>
       <h1><?= e($game['title']) ?></h1>
       <p><?= e(Games::text($game, 'description')) ?></p>
@@ -25,7 +26,7 @@ $me = $user['name'] ?? null;
   </div>
   <?php if ($continued): ?>
   <div class="scoreboard">
-    <h2><?= e(t('Mit Speicherpunkten')) ?></h2>
+    <h2><?= e(t('Ab späterem Level')) ?></h2>
     <?= View::render('board', ['entries' => $continued, 'game' => $game, 'me' => $me, 'empty' => '']) ?>
   </div>
   <?php endif ?>
@@ -35,7 +36,8 @@ $me = $user['name'] ?? null;
     <ul>
       <?php foreach (Games::text($game, 'facts') as $f): ?><li><?= e($f) ?></li><?php endforeach ?>
       <li><?= e(t('In „Alle Zeiten“ zählt das beste Ergebnis jedes angemeldeten Spielers.')) ?></li>
-      <?php if (!empty($game['saves'])): ?><li><?= e(t('Ergebnisse mit geladenem Speicherpunkt stehen in einer eigenen Liste.')) ?></li><?php endif ?>
+      <?php if (!empty($game['level_choice'])): ?><li><?= e(t('Mit Konto kannst du ein neues Spiel auf jedem Level beginnen, das du schon geschafft hast.')) ?></li><?php endif ?>
+      <?php if (!empty($game['saves']) || !empty($game['level_choice'])): ?><li><?= e(t('Spiele, die nicht auf dem ersten Level beginnen, stehen in einer eigenen Liste.')) ?></li><?php endif ?>
     </ul>
     <?php if ($game['exclusive']): ?>
       <h3><?= e(t('Exklusive Level')) ?></h3>

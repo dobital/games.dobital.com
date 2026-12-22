@@ -356,7 +356,44 @@ ok('jeder Spieler steht nur einmal in der Liste', count($r['scores']) === 1);
 ok('exklusives Level: Titel für alle, Inhalt nur mit Konto', $guest->api("$api/exclusive.php")['exclusive'][0]['title'] === 'Bonuslevel' && $guest->api("$api/exclusive.php?id=bonus")['error'] === 'login' && !str_contains($guest->body, 'geheim'));
 ok('mit Konto abrufbar', $nova->api("$api/exclusive.php?id=bonus")['level'] === ['map' => 'geheim']);
 ok('kein Ausbruch aus dem Ordner', $nova->api("$api/exclusive.php?id=../game")['error'] === 'not_found');
-ok('Spielseite zeigt die Listen', str_contains($nova->get('/games/testgame')->body, 'Mit Speicherpunkten') && str_contains($nova->body, '3.300'));
+ok('Spielseite zeigt die Listen', str_contains($nova->get('/games/testgame')->body, 'Ab späterem Level') && str_contains($nova->body, '3.300'));
+
+group('Levelwahl');
+$me = $guest->api("$api/me.php");
+ok('Gast: nur Level 1, Sprache des Portals', $me['unlocked'] === 1 && $me['lang'] === 'de');
+$fr = new Client($base);
+$fr->get('/language/fr');
+ok('Sprache folgt der Wahl im Portal', $fr->api("$api/me.php")['lang'] === 'fr');
+ok('durchgespielt: alle Level frei', $nova->api("$api/me.php")['unlocked'] === 3);
+ok('ohne geschafftes Level: nur Level 1', $orbit->api("$api/me.php")['unlocked'] === 1);
+ok('Gast kann kein späteres Level wählen', $guest->api("$api/start.php", ['level' => 2])['error'] === 'login');
+ok('nicht geschafftes Level gesperrt', $orbit->api("$api/start.php", ['level' => 2])['error'] === 'locked' && $orbit->status === 403);
+ok('nur gültige Level', $nova->api("$api/start.php", ['level' => 4])['error'] === 'locked' && $nova->api("$api/start.php", ['level' => '2'])['error'] === 'locked'
+    && $nova->api("$api/start.php", ['level' => 0])['error'] === 'locked');
+$run = $orbit->api("$api/start.php", [])['run'];
+usleep(350000);
+$orbit->api("$api/level.php", ['run' => $run, 'stats' => ['level' => 1, 'hits' => 1]]);
+ok('geschafftes Level wird frei', $orbit->api("$api/me.php")['unlocked'] === 1 && (int) Db::value("SELECT level_done FROM progress WHERE game = 'testgame' AND user_id = (SELECT id FROM users WHERE name = 'ORBIT')") === 1);
+usleep(350000);
+$orbit->api("$api/level.php", ['run' => $run, 'stats' => ['level' => 2, 'hits' => 1]]);
+ok('auch das nächste', $orbit->api("$api/me.php")['unlocked'] === 2);
+$orbit->api("$api/submit.php", ['run' => $run, 'partial' => ['level' => 3, 'hits' => 1]]);
+$run = $guest->api("$api/start.php", [])['run'];
+usleep(350000);
+$guest->api("$api/level.php", ['run' => $run, 'stats' => ['level' => 1, 'hits' => 1]]);
+ok('Gäste schalten nichts frei', (int) Db::value("SELECT COUNT(*) FROM progress WHERE game = 'testgame'") === 2);
+$r = $orbit->api("$api/start.php", ['level' => 2]);
+ok('Start auf geschafftem Level', strlen($r['run'] ?? '') === 32 && !isset($r['score']));
+usleep(350000);
+ok('erstes Level ist das gewählte', $orbit->api("$api/level.php", ['run' => $r['run'], 'stats' => ['level' => 2, 'hits' => 4]])['score'] === 1400);
+$best = $orbit->api("$api/scores.php")['scores'];
+$r = $orbit->api("$api/submit.php", ['run' => $r['run'], 'partial' => ['level' => 3, 'hits' => 50]]);
+ok('Ergebnis steht in der eigenen Liste', $r['continued'] && $r['score'] === 6400 && $r['scores'][0]['score'] === 7000 && $orbit->api("$api/scores.php")['scores'] === $best
+    && !in_array(6400, array_column($orbit->api("$api/scores.php")['day'], 'score'), true));
+ok('Startlevel steht am Ergebnis', (int) Db::value('SELECT first_level FROM scores WHERE score = 6400') === 2);
+ok('Portal nennt die Levelwahl', str_contains($guest->get('/games/testgame')->body, 'Mit Konto kannst du ein neues Spiel auf jedem Level beginnen')
+    && str_contains($guest->body, 'nicht auf dem ersten Level beginnen') && str_contains($guest->get('/')->body, 'Levelwahl'));
+ok('Level 1 gewählt: normale Liste', !$nova->api("$api/submit.php", ['run' => $nova->api("$api/start.php", ['level' => 1])['run'], 'partial' => ['level' => 1, 'hits' => 1]])['continued']);
 
 group('Verwaltung');
 ok('für andere unsichtbar', $nova->get('/admin')->status === 404);
@@ -426,6 +463,111 @@ $score = Db::value('SELECT id FROM scores WHERE user_id IS NOT NULL ORDER BY sco
 $chef->submit('/admin/highscores', "/admin/highscores/$score", []);
 ok('Highscore gelöscht und protokolliert', !Db::value('SELECT 1 FROM scores WHERE id = ?', [$score]) && (int) Db::value('SELECT COUNT(*) FROM audit_log') >= 3);
 
+group('Spieldateien');
+$guest = new Client($base);
+$guest->get('/play/testgame/');
+ok('veröffentlichtes Spiel: Dateien für alle', $guest->status === 200 && str_contains($guest->body, '<title>Testspiel') && str_starts_with($guest->headers['content-type'] ?? '', 'text/html'));
+ok('mit den Regeln für Spiele', str_contains($guest->headers['content-security-policy'] ?? '', "script-src 'self'; style-src 'self' 'unsafe-inline'") && ($guest->headers['cache-control'] ?? '') === 'no-cache');
+$etag = $guest->headers['etag'] ?? '';
+ok('unverändert: 304 ohne Inhalt', $etag !== '' && $guest->request('GET', '/play/testgame/index.html', null, ['If-None-Match' => $etag])->status === 304 && $guest->body === '');
+ok('ohne Schrägstrich: Weiterleitung', $guest->get('/play/testgame')->status === 301 && $guest->location() === '/play/testgame/', $guest->location());
+ok('nur zum Lesen', $guest->request('HEAD', '/play/testgame/')->status === 200 && $guest->post('/play/testgame/index.html', [])->status === 405);
+ok('kein PHP, keine versteckten Dateien', $guest->get('/play/testgame/stray.php')->status === 404 && !str_contains($guest->body, 'echo') && !str_contains($guest->body, 'läuft')
+    && $guest->get('/play/testgame/.hidden')->status === 404 && !str_contains($guest->body, 'versteckt'));
+ok('kein Ausbruch aus dem Ordner', $guest->get('/play/testgame/%2e%2e/%2e%2e/games/testgame/game.php')->status === 404 && $guest->get('/play/testgame/..%2f..%2fgames/testgame/validate.php')->status === 404
+    && $guest->get('/play/testgame/..%5c..%5cgames/testgame/game.php')->status === 404);
+$unknown = $guest->get('/play/gibtsnicht/')->body;
+ok('unbekanntes Spiel: Fehlerseite statt JSON', $guest->status === 404 && str_contains($unknown, 'Nicht gefunden'));
+
+group('Rollen und unveröffentlichte Spiele');
+mails();
+$secret = '/play/secretgame';
+$player = member('SPIELERIN', 'spielerin@example.com');
+$tester = member('TESTERIN', 'testerin@example.com');
+$pid = (int) Db::value("SELECT id FROM users WHERE name = 'SPIELERIN'");
+$tid = (int) Db::value("SELECT id FROM users WHERE name = 'TESTERIN'");
+$cid = (int) Db::value("SELECT id FROM users WHERE name = 'CHEF'");
+$role = fn (int $id): string => (string) Db::value('SELECT role FROM users WHERE id = ?', [$id]);
+ok('neue Konten sind Spieler', $role($pid) === 'player' && $role($tid) === 'player');
+ok('Adresse aus admin_emails ist Admin, auch ohne Rolle am Konto', $role($cid) === 'player' && $chef->get('/admin')->status === 200);
+foreach (['Gast' => $guest, 'Spieler' => $player, 'Tester vor der Rolle' => $tester] as $who => $c) {
+    $home = $c->get('/')->body;
+    ok("$who: nicht auf der Startseite", !str_contains($home, 'secretgame') && !str_contains($home, 'Geheimspiel'));
+    ok("$who: keine Spielseite", $c->get('/games/secretgame')->status === 404 && !str_contains($c->body, 'Geheimspiel'));
+    ok("$who: keine Spieldateien", $c->get("$secret/")->status === 404 && $c->get("$secret/index.html")->status === 404 && $c->get("$secret/game.js")->status === 404
+        && $c->get("$secret/assets/data.json")->status === 404 && !str_contains($c->body, 'Geheimspiel'));
+    ok("$who: keine Weiterleitung, die das Spiel verrät", $c->get($secret)->status === 404);
+    ok("$who: keine Schnittstelle", $c->api("$secret/api/me.php")['error'] === 'not_found' && $c->status === 404 && $c->api("$secret/api/scores.php")['error'] === 'not_found'
+        && $c->api("$secret/api/start.php", [])['error'] === 'not_found');
+}
+$same = fn (string $path): bool => str_replace('secretgame', 'gibtsnicht', $guest->get("$secret$path")->body) === $guest->get("/play/gibtsnicht$path")->body && $guest->status === 404;
+ok('gleiche Antwort wie für ein Spiel, das es nicht gibt', $same('/') && $same('/game.js') && $same('/api/me.php'));
+
+ok('Verwaltung zeigt die Rollen', str_contains($chef->get('/admin/players')->body, '<option value="test-player">Tester</option>') && str_contains($chef->body, 'Admin <small>(admin_emails)</small>')
+    && !str_contains($chef->body, 'id="r' . $cid . '"'));
+$chef->submit('/admin/players', "/admin/players/$tid", ['action' => 'role', 'role' => 'test-player']);
+ok('Rolle Tester vergeben', $chef->location() === '/admin/players?m=role' && $role($tid) === 'test-player', $chef->location());
+ok('im Protokoll', Db::value("SELECT target FROM audit_log WHERE action = 'Rolle geändert' ORDER BY id DESC LIMIT 1") === 'TESTERIN: Spieler → Tester');
+$chef->submit('/admin/players', "/admin/players/$tid", ['action' => 'role', 'role' => 'superuser']);
+ok('unbekannte Rolle abgelehnt', $chef->status === 400 && $role($tid) === 'test-player');
+
+$home = $tester->get('/')->body;
+ok('Tester: Spiel auf der Startseite, als nicht öffentlich markiert', str_contains($home, 'href="/games/secretgame"') && str_contains($home, 'Noch nicht öffentlich') && !str_contains($home, 'href="/admin"'));
+ok('Tester: Spielseite mit Hinweis', $tester->get('/games/secretgame')->status === 200 && str_contains($tester->body, 'noch nicht veröffentlicht'));
+ok('veröffentlichtes Spiel ohne Hinweis', !str_contains($tester->get('/games/testgame')->body, 'noch nicht veröffentlicht'));
+$tester->get("$secret/");
+ok('Tester: Spieldateien, nicht für fremde Zwischenspeicher', $tester->status === 200 && str_contains($tester->body, '<title>Geheimspiel') && ($tester->headers['cache-control'] ?? '') === 'private, no-cache');
+ok('Tester: auch Skripte und Unterordner', $tester->get("$secret/game.js")->status === 200 && str_starts_with($tester->headers['content-type'] ?? '', 'text/javascript')
+    && $tester->get("$secret/assets/data.json")->status === 200 && ($tester->headers['content-type'] ?? '') === 'application/json');
+ok('Tester: Schnittstelle', $tester->api("$secret/api/me.php")['member'] === true);
+$run = $tester->api("$secret/api/start.php", [])['run'] ?? '';
+usleep(350000);
+$tester->api("$secret/api/level.php", ['run' => $run, 'stats' => ['level' => 1, 'hits' => 10]]);
+$r = $tester->api("$secret/api/submit.php", ['run' => $run, 'partial' => ['level' => 2, 'hits' => 4]]);
+ok('Tester: Ergebnis zählt in der Testphase', ($r['score'] ?? 0) === 2400 && ($r['scores'][0]['name'] ?? '') === 'TESTERIN' && ($r['day'][0]['name'] ?? '') === 'TESTERIN', json_encode($r));
+ok('als Testergebnis gespeichert', Db::value("SELECT test FROM scores WHERE game = 'secretgame'") == 1 && !Db::value("SELECT COUNT(*) FROM scores WHERE game <> 'secretgame' AND test = 1"));
+ok('Tester sieht die Liste der Testphase', str_contains($tester->get('/games/secretgame')->body, 'TESTERIN'));
+// After the release (simulated in this process): the same lists without the results from the test phase
+$all = new ReflectionProperty(Portal\Games::class, 'all');
+$games = Portal\Games::all();
+$all->setValue(null, ['secretgame' => ['published' => true] + $games['secretgame']] + $games);
+ok('nach der Veröffentlichung: Testergebnisse in keiner Bestenliste', Portal\Scores::top('secretgame') === [] && Portal\Scores::day('secretgame') === [] && Portal\Scores::rank('secretgame', 1, false) === 1);
+$all->setValue(null, $games);
+ok('vorher nur für Tester sichtbar', count(Portal\Scores::top('secretgame')) === 1 && Portal\Scores::rank('secretgame', 1, false) === 2);
+ok('Datenexport nennt die Rolle', str_contains($tester->get('/account/data')->body, '"rolle": "test-player"'));
+
+preg_match('/name="csrf" value="([0-9a-f]+)"/', $tester->get('/account')->body, $t);
+ok('Tester: keine Verwaltung', $tester->get('/admin')->status === 404 && $tester->get('/admin/players')->status === 404);
+ok('Tester kann sich nicht selbst zum Admin machen', $tester->post("/admin/players/$tid", ['csrf' => $t[1], 'action' => 'role', 'role' => 'admin'])->status === 404 && $role($tid) === 'test-player');
+preg_match('/name="csrf" value="([0-9a-f]+)"/', $player->get('/account')->body, $t);
+ok('Spieler kann keine Rollen vergeben', $player->post("/admin/players/$pid", ['csrf' => $t[1], 'action' => 'role', 'role' => 'admin'])->status === 404
+    && $player->post("/admin/players/$tid", ['csrf' => $t[1], 'action' => 'role', 'role' => 'player'])->status === 404 && $role($pid) === 'player' && $role($tid) === 'test-player');
+
+ok('Admin sieht alles', $chef->get('/games/secretgame')->status === 200 && $chef->get("$secret/game.js")->status === 200 && $chef->api("$secret/api/scores.php")['ok'] === true
+    && $chef->get('/admin/highscores?game=secretgame')->status === 200 && str_contains($chef->body, 'Geheimspiel (unveröffentlicht)') && str_contains($chef->body, 'TESTERIN'));
+$chef->submit('/admin/players', "/admin/players/$pid", ['action' => 'role', 'role' => 'admin']);
+ok('Rolle Admin vergeben', $role($pid) === 'admin');
+ok('Admin ohne Zwei-Faktor: Spiele ja, Verwaltung nein', $player->get('/games/secretgame')->status === 200 && $player->get("$secret/game.js")->status === 200
+    && $player->get('/admin')->status === 403 && !str_contains($player->get('/')->body, 'href="/admin"') && str_contains($chef->get('/admin/players')->body, 'ohne Zwei-Faktor'));
+$player->submit('/account', '/account/two-factor', ['current' => PW]);
+preg_match('/class="secret">([A-Z2-7 ]+)</', $player->body, $m);
+preg_match('/name="csrf" value="([0-9a-f]+)"/', $player->body, $t);
+$player->post('/account/two-factor/enable', ['csrf' => $t[1], 'code' => Totp::code(str_replace(' ', '', $m[1] ?? ''), intdiv(time(), 30))]);
+ok('mit Zwei-Faktor: Verwaltung, ohne Eintrag in admin_emails', $player->get('/admin')->status === 200 && str_contains($player->get('/')->body, 'href="/admin"'));
+mails(); // security notice about two-factor login
+ok('kein Rollenfeld fürs eigene Konto', !str_contains($player->get('/admin/players')->body, 'id="r' . $pid . '"') && str_contains($player->body, 'id="r' . $tid . '"'));
+$player->submit('/admin/players', "/admin/players/$pid", ['action' => 'role', 'role' => 'player']);
+ok('eigene Admin-Rolle lässt sich nicht abgeben', $player->location() === '/admin/players?m=self-role' && $role($pid) === 'admin', $player->location());
+$player->submit('/admin/players', "/admin/players/$pid", ['action' => 'role', 'role' => 'test-player']);
+ok('auch nicht gegen die Tester-Rolle', $role($pid) === 'admin' && $player->get('/admin')->status === 200);
+$player->submit('/admin/players', "/admin/players/$cid", ['action' => 'role', 'role' => 'player']);
+ok('Adresse aus admin_emails bleibt Admin', $player->location() === '/admin/players?m=config-admin' && $chef->get('/admin')->status === 200);
+$player->submit('/admin/players', "/admin/players/$tid", ['action' => 'role', 'role' => 'player']);
+ok('zweiter Admin kann Rollen vergeben', $role($tid) === 'player' && $tester->get('/games/secretgame')->status === 404 && $tester->get("$secret/")->status === 404);
+$chef->submit('/admin/players', "/admin/players/$pid", ['action' => 'role', 'role' => 'player']);
+ok('ein anderer Admin kann sie wegnehmen, sofort wirksam', $role($pid) === 'player' && $player->get('/admin')->status === 404 && $player->get('/games/secretgame')->status === 404);
+ok('jeder Rollenwechsel im Protokoll', (int) Db::value("SELECT COUNT(*) FROM audit_log WHERE action = 'Rolle geändert'") === 4);
+
 group('Auskunft und Löschen');
 $data = $nova->get('/account/data');
 ok('Datenexport ohne Geheimnisse', str_contains($data->body, 'nova@example.com') && str_contains($data->body, '"highscores"') && !str_contains($data->body, 'argon2') && !str_contains($data->body, 'ip_hash'));
@@ -434,12 +576,13 @@ ok('Löschen braucht das Passwort', $nova->status === 422);
 $nid = Db::value("SELECT id FROM users WHERE name = 'NOVA'");
 $nova->submit('/account', '/account/delete', ['current' => PW]);
 $left = 0;
-foreach (['scores', 'saves', 'sessions', 'consents', 'runs', 'tokens'] as $t) {
+foreach (['scores', 'saves', 'sessions', 'consents', 'runs', 'tokens', 'progress'] as $t) {
     $left += (int) Db::value("SELECT COUNT(*) FROM $t WHERE user_id = ?", [$nid]);
 }
 ok('Konto und alle Daten weg', $nova->status === 200 && !Db::value("SELECT COUNT(*) FROM users WHERE id = ?", [$nid]) && $left === 0);
 ok('Name bleibt vorerst gesperrt', PlayerName::isTaken('NOVA'));
-ok('Abschied per E-Mail', (mails()[0]['subject'] ?? '') === 'Dein Konto wurde gelöscht');
+$bye = mails();
+ok('Abschied per E-Mail', ($bye[0]['subject'] ?? '') === 'Dein Konto wurde gelöscht', json_encode(array_column($bye, 'subject'), JSON_UNESCAPED_UNICODE));
 
 group('Einladungen');
 $invite = function (string $email, string $lang = 'de', string $message = '') use ($chef): string {
