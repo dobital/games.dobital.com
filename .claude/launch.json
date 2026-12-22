@@ -6,6 +6,12 @@
       "runtimeExecutable": "php",
       "runtimeArgs": ["-S", "localhost:8090", "-t", "public", "bin/router.php"],
       "port": 8090
+    },
+    {
+      "name": "slop-ball",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["/home/armin/code/slop-ball/tools/server.mjs"],
+      "port": 8050
     }
   ]
 }
