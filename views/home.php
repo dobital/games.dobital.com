@@ -23,7 +23,7 @@ $hello = t('Hallo, {name}');
       <div class="info">
         <h2><a href="/games/<?= e($slug) ?>"><?= e($g['title']) ?></a></h2>
         <p><?= e(Games::text($g, 'tagline')) ?></p>
-        <?php if (!$g['published']): ?><p class="hint"><?= e(t('Noch nicht öffentlich')) ?></p><?php endif ?>
+        <?php if (!$g['published']): ?><p class="hint"><?= e($g['stage'] === 'test' ? t('Noch nicht öffentlich') : t('Nur für Admins sichtbar')) ?></p><?php endif ?>
         <?php if ($g['installed']): ?><a class="btn" href="/play/<?= e($slug) ?>/"><?= e(t('Spielen')) ?></a><?php else: ?><span class="soon"><?= e(t('Bald spielbar')) ?></span><?php endif ?>
       </div>
       <div class="scoreboard">

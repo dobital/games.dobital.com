@@ -3,13 +3,16 @@ declare(strict_types=1);
 
 namespace Portal\Controllers;
 
-use Portal\{Db, Games, Http, HttpError, Invites, Lang, Mailer, Markup, Newsletter, PlayerName, Response, Scores, Session, Users};
+use DateTimeImmutable;
+use DateTimeZone;
+use Portal\{Db, Games, Http, HttpError, Invites, Lang, Mailer, Markup, Newsletter, PlayerName, Response, Scores, Session, Users, View};
 use Throwable;
 
 // Admin area: only with the admin role (or an address from admin_emails) and only with two-factor login
 final class Admin
 {
     private const ROLE_NAMES = ['player' => 'Spieler', 'test-player' => 'Tester', 'admin' => 'Admin'];
+    private const STAGE_NAMES = ['admin' => 'Nur Admins', 'test' => 'Tester', 'public' => 'Alle'];
 
     private static function guard(): array
     {
@@ -52,6 +55,9 @@ final class Admin
         'account-exists' => 'Zu dieser Adresse gibt es inzwischen ein Konto.',
         'open' => 'Jeder kann jetzt ein Konto anlegen.',
         'closed' => 'Neue Konten gibt es jetzt nur noch mit Einladung.',
+        'release' => 'Freigabe gespeichert.',
+        'when' => 'Diesen Zeitpunkt verstehe ich nicht. Bitte Datum und Uhrzeit auswählen.',
+        'order' => 'Für alle kann ein Spiel nicht vor den Testern freigeschaltet werden.',
     ];
 
     public static function overview(): Response
@@ -88,6 +94,7 @@ final class Admin
                 FROM users u WHERE u.name LIKE ? OR u.email LIKE ? ORDER BY u.id DESC LIMIT 100', [$like, $like]),
             'roles' => self::ROLE_NAMES,
             'me' => (int) $admin['id'],
+            'edit' => (int) Http::query('edit'), // edit row that is open without JavaScript
         ]);
     }
 
@@ -145,6 +152,91 @@ final class Admin
                 return $back('deleted');
         }
         throw new HttpError(400, 'Unbekannte Aktion.');
+    }
+
+    // ---- Games: who sees them, from when ----
+
+    public static function games(): Response
+    {
+        self::guard();
+        $now = Db::time();
+        $games = [];
+        foreach (Games::all() as $slug => $g) {
+            // The next planned point in time that changes who sees the game
+            $times = array_filter([$g['test_at'], $g['public_at']], fn (?string $at): bool => $at !== null && $at > $now);
+            sort($times);
+            $next = null;
+            foreach ($times as $at) {
+                $stage = Games::stageAt($g, $at);
+                if ($stage !== $g['stage']) {
+                    $next = ['at' => $at, 'stage' => $stage];
+                    break;
+                }
+            }
+            // Test players also see a game everyone sees
+            $testFrom = $g['public_at'] !== null && ($g['test_at'] === null || $g['public_at'] < $g['test_at']) ? $g['public_at'] : $g['test_at'];
+            $games[$slug] = $g + ['next' => $next, 'test_from' => $testFrom];
+        }
+        return self::page('games', 'Spiele', ['games' => $games, 'now' => $now, 'stages' => self::STAGE_NAMES]);
+    }
+
+    public static function gameAction(string $slug): Response
+    {
+        $admin = self::guard();
+        $game = Games::all()[$slug] ?? throw new HttpError(404);
+        $now = Db::time();
+        [$test, $public] = [$game['test_at'], $game['public_at']];
+        $back = fn (string $m): Response => Response::redirect("/admin/games?m=$m#g-$slug");
+        switch (Http::post('action')) {
+            case 'schedule':
+                $test = self::when(Http::post('test_at'));
+                $public = self::when(Http::post('public_at'));
+                if ($test === false || $public === false) {
+                    return $back('when');
+                }
+                if ($test !== null && $public !== null && $public < $test) {
+                    return $back('order');
+                }
+                break;
+            case 'test': // test players from now on; a game everyone sees goes back to the test players
+                if ($test === null || $test > $now) {
+                    $test = $now;
+                }
+                if ($public !== null && $public <= $now) {
+                    $public = null;
+                }
+                break;
+            case 'public':
+                $public = $now;
+                break;
+            case 'admin':
+                $test = $public = null;
+                break;
+            default:
+                throw new HttpError(400, 'Unbekannte Aktion.');
+        }
+        if ([$test, $public] !== [$game['test_at'], $game['public_at']]) {
+            Games::setRelease($slug, $test, $public);
+            $at = fn (?string $utc): string => $utc === null ? '–' : View::date($utc, 'd.m.Y H:i');
+            self::log($admin, 'Freigabe geändert', "{$game['title']}: Tester {$at($test)}, alle {$at($public)}");
+        }
+        return $back('release');
+    }
+
+    // Point in time from a datetime-local field (German time) as UTC; empty: null, unreadable: false
+    private static function when(string $input): string|false|null
+    {
+        if (trim($input) === '') {
+            return null;
+        }
+        $berlin = new DateTimeZone('Europe/Berlin');
+        foreach (['Y-m-d\TH:i', 'Y-m-d\TH:i:s'] as $format) {
+            $local = DateTimeImmutable::createFromFormat("!$format", trim($input), $berlin);
+            if ($local !== false && $local->format($format) === trim($input)) {
+                return $local->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s');
+            }
+        }
+        return false;
     }
 
     // ---- High scores ----

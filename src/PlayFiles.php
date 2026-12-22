@@ -4,7 +4,7 @@ declare(strict_types=1);
 namespace Portal;
 
 // The playable files under /play/<slug>/. They go through PHP rather than straight from the web server, so a
-// game that is not published yet stays hidden: its files only go to test players and admins, everyone else
+// game that isn't released for the visitor stays hidden: its files only go to those who may see it, everyone else
 // gets the same 404 as for a game that does not exist. PHP files in these folders never run and never go out.
 final class PlayFiles
 {

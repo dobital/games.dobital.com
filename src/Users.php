@@ -43,7 +43,7 @@ final class Users
         return self::isAdminAddress($user['email']) ? 'admin' : $user['role'];
     }
 
-    // Test players and admins also see games that are not published yet
+    // Test players and admins also see games in the test stage
     public static function isTester(array $user): bool
     {
         return in_array(self::role($user), ['test-player', 'admin'], true);

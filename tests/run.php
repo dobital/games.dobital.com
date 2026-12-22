@@ -403,7 +403,7 @@ $chef->submit('/account', '/account/two-factor', ['current' => PW]);
 preg_match('/class="secret">([A-Z2-7 ]+)</', $chef->body, $m);
 preg_match('/name="csrf" value="([0-9a-f]+)"/', $chef->body, $t);
 $chef->post('/account/two-factor/enable', ['csrf' => $t[1], 'code' => Totp::code(str_replace(' ', '', $m[1]), intdiv(time(), 30))]);
-foreach (['/admin', '/admin/players?q=nova', '/admin/highscores', '/admin/newsletter', '/admin/newsletter/new'] as $p) {
+foreach (['/admin', '/admin/players?q=nova', '/admin/games', '/admin/highscores', '/admin/newsletter', '/admin/newsletter/new'] as $p) {
     ok("$p antwortet", $chef->get($p)->status === 200, "Status $chef->status");
 }
 mails();
@@ -451,6 +451,12 @@ ok('Abmeldung belegt', Db::value('SELECT granted FROM consents WHERE user_id = ?
 
 group('Spieler verwalten');
 $id = Db::value("SELECT id FROM users WHERE name = 'ORBIT'");
+$list = $chef->get('/admin/players')->body;
+ok('Bearbeiten als eigene Zeile unter dem Spieler, zunächst zu', str_contains($list, '<tr class="edit" id="e' . $id . '" hidden>') && str_contains($list, 'data-edit-toggle="e' . $id . '"'));
+$list = $chef->get("/admin/players?q=orbit&edit=$id")->body;
+ok('ohne JavaScript über die Adresse offen, Suche bleibt', str_contains($list, '<tr class="edit" id="e' . $id . '">') && str_contains($list, 'aria-expanded="true"') && str_contains($list, 'href="/admin/players?q=orbit#p' . $id . '"'));
+ok('jede Aktion ein eigenes Formular (Enter im Namensfeld sperrt nicht)', preg_match('#<form[^>]*>(?:(?!</form>).)*name="action" value="rename">(?:(?!</form>).)*name="name"(?:(?!</form>).)*</form>#s', $list) === 1
+    && preg_match('#<form[^>]*>(?:(?!</form>).)*value="rename"(?:(?!</form>).)*value="block"#s', $list) === 0);
 $chef->submit('/admin/players', "/admin/players/$id", ['action' => 'block']);
 ok('gesperrt und abgemeldet', $orbit->get('/account')->status === 303);
 $chef->submit('/admin/players', "/admin/players/$id", ['action' => 'rename', 'name' => 'NOVA']);
@@ -511,6 +517,12 @@ ok('im Protokoll', Db::value("SELECT target FROM audit_log WHERE action = 'Rolle
 $chef->submit('/admin/players', "/admin/players/$tid", ['action' => 'role', 'role' => 'superuser']);
 ok('unbekannte Rolle abgelehnt', $chef->status === 400 && $role($tid) === 'test-player');
 
+ok('ohne Freigabe sieht auch der Tester das neue Spiel nicht', $tester->get('/games/secretgame')->status === 404 && $tester->get("$secret/")->status === 404
+    && $tester->api("$secret/api/me.php")['error'] === 'not_found');
+ok('Admin sieht es, als nur für Admins markiert', $chef->get('/games/secretgame')->status === 200 && str_contains($chef->body, 'Nur Admins sehen es')
+    && str_contains($chef->get('/')->body, 'Nur für Admins sichtbar'));
+$chef->submit('/admin/games', '/admin/games/secretgame', ['action' => 'test']);
+ok('für Tester freigeschaltet', $chef->location() === '/admin/games?m=release#g-secretgame' && Db::value("SELECT test_at FROM game_release WHERE game = 'secretgame'") !== null, $chef->location());
 $home = $tester->get('/')->body;
 ok('Tester: Spiel auf der Startseite, als nicht öffentlich markiert', str_contains($home, 'href="/games/secretgame"') && str_contains($home, 'Noch nicht öffentlich') && !str_contains($home, 'href="/admin"'));
 ok('Tester: Spielseite mit Hinweis', $tester->get('/games/secretgame')->status === 200 && str_contains($tester->body, 'noch nicht veröffentlicht'));
@@ -567,6 +579,49 @@ ok('zweiter Admin kann Rollen vergeben', $role($tid) === 'player' && $tester->ge
 $chef->submit('/admin/players', "/admin/players/$pid", ['action' => 'role', 'role' => 'player']);
 ok('ein anderer Admin kann sie wegnehmen, sofort wirksam', $role($pid) === 'player' && $player->get('/admin')->status === 404 && $player->get('/games/secretgame')->status === 404);
 ok('jeder Rollenwechsel im Protokoll', (int) Db::value("SELECT COUNT(*) FROM audit_log WHERE action = 'Rolle geändert'") === 4);
+
+group('Freigabe der Spiele');
+$stage = function (string $slug): string {
+    (new ReflectionProperty(Portal\Games::class, 'all'))->setValue(null, null);
+    return Portal\Games::all()[$slug]['stage'];
+};
+$tester = member('TESTER ZWO', 'tester2@example.com');
+$t2 = (int) Db::value("SELECT id FROM users WHERE name = 'TESTER ZWO'");
+$chef->submit('/admin/players', "/admin/players/$t2", ['action' => 'role', 'role' => 'test-player']);
+$page = $chef->get('/admin/games')->body;
+ok('Verwaltung zeigt die Spiele mit Stufe', str_contains($page, 'Geheimspiel') && str_contains($page, 'sichtbar für: Tester') && str_contains($page, 'Testspiel') && str_contains($page, 'sichtbar für: Alle'));
+ok('nur für Admins', $tester->get('/admin/games')->status === 404 && $guest->get('/admin/games')->status === 303
+    && $tester->post('/admin/games/secretgame', ['action' => 'public'])->status !== 303 && $stage('secretgame') === 'test');
+$berlin = new DateTimeZone('Europe/Berlin');
+$local = fn (int $offset): string => (new DateTimeImmutable("@" . (time() + $offset)))->setTimezone($berlin)->format('Y-m-d\TH:i');
+$chef->submit('/admin/games', '/admin/games/secretgame', ['action' => 'schedule', 'test_at' => $local(3600), 'public_at' => '']);
+ok('Zeitplan: Tester erst in einer Stunde', $stage('secretgame') === 'admin' && $tester->get('/games/secretgame')->status === 404
+    && str_contains($chef->get('/admin/games')->body, 'Nächste Änderung: am') && str_contains($chef->body, 'für Tester.'));
+ok('in UTC gespeichert', abs(strtotime(Db::value("SELECT test_at FROM game_release WHERE game = 'secretgame'") . ' UTC') - (intdiv(time(), 60) * 60 + 3600)) <= 60);
+$chef->submit('/admin/games', '/admin/games/secretgame', ['action' => 'schedule', 'test_at' => $local(-60), 'public_at' => $local(7200)]);
+ok('Zeitpunkt vorbei: von selbst freigeschaltet, für alle erst später', $stage('secretgame') === 'test' && $tester->get('/games/secretgame')->status === 200
+    && $guest->get('/games/secretgame')->status === 404 && $guest->get("$secret/")->status === 404);
+$chef->submit('/admin/games', '/admin/games/secretgame', ['action' => 'schedule', 'test_at' => $local(7200), 'public_at' => $local(3600)]);
+ok('für alle nicht vor den Testern', str_contains($chef->location(), 'm=order') && $stage('secretgame') === 'test');
+$chef->submit('/admin/games', '/admin/games/secretgame', ['action' => 'schedule', 'test_at' => '24.12.2026', 'public_at' => '']);
+ok('unlesbarer Zeitpunkt abgelehnt', str_contains($chef->location(), 'm=when') && $stage('secretgame') === 'test');
+$chef->submit('/admin/games', '/admin/games/secretgame', ['action' => 'public']);
+ok('jetzt für alle: Gäste sehen Seite, Dateien und Schnittstelle', $stage('secretgame') === 'public' && $guest->get('/games/secretgame')->status === 200
+    && !str_contains($guest->body, 'noch nicht') && $guest->get("$secret/")->status === 200 && ($guest->headers['cache-control'] ?? '') === 'no-cache'
+    && $guest->api("$secret/api/scores.php")['ok'] === true && str_contains($guest->get('/')->body, 'href="/games/secretgame"'));
+ok('Ergebnisse der Testphase in keiner Bestenliste mehr', Portal\Scores::top('secretgame') === [] && !str_contains($guest->get('/games/secretgame')->body, 'TESTERIN'));
+$chef->submit('/admin/games', '/admin/games/secretgame', ['action' => 'test']);
+ok('zurück auf Tester', $stage('secretgame') === 'test' && $guest->get('/games/secretgame')->status === 404 && $tester->get('/games/secretgame')->status === 200
+    && Db::value("SELECT public_at FROM game_release WHERE game = 'secretgame'") === null);
+$chef->submit('/admin/games', '/admin/games/secretgame', ['action' => 'admin']);
+ok('nur für Admins: Zeitplan gelöscht', $stage('secretgame') === 'admin' && $tester->get('/games/secretgame')->status === 404 && $chef->get('/games/secretgame')->status === 200
+    && Db::one("SELECT test_at, public_at FROM game_release WHERE game = 'secretgame'") === ['test_at' => null, 'public_at' => null]);
+$chef->submit('/admin/games', '/admin/games/secretgame', ['action' => 'bogus']);
+ok('unbekannte Aktion abgelehnt', $chef->status === 400);
+ok('unbekanntes Spiel', $chef->submit('/admin/games', '/admin/games/gibtsnicht', ['action' => 'public'])->status === 404);
+ok('jede Freigabe im Protokoll', (int) Db::value("SELECT COUNT(*) FROM audit_log WHERE action = 'Freigabe geändert' AND target LIKE 'Geheimspiel:%'") === 6
+    && Db::value("SELECT target FROM audit_log WHERE action = 'Freigabe geändert' ORDER BY id DESC LIMIT 1") === 'Geheimspiel: Tester –, alle –');
+$chef->submit('/admin/games', '/admin/games/secretgame', ['action' => 'test']);
 
 group('Auskunft und Löschen');
 $data = $nova->get('/account/data');

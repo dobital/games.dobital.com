@@ -5,8 +5,9 @@ return [
     'prefix' => 'sb', // prefix of the function names in validate.php
     'lang_key' => 'starbugs.lang', // where the game stores its language; the portal sets it when the language is switched
     'order' => 1,
-    // false: only test players and admins see the game (page, files, API), its results stay out of public leaderboards
-    'published' => true,
+    // Who sees the game when the portal first finds it: 'admin' (only admins, the default), 'test' (also test
+    // players) or 'public' (everyone). After that the admin area decides (Verwaltung → Spiele).
+    'release' => 'public',
     'genre' => 'Shooter',
     'tagline' => [
         'de' => 'Kammerjäger im Weltall.',

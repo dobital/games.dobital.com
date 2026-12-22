@@ -7,28 +7,40 @@ use RuntimeException;
 
 // Game directory: every game has games/<slug>/game.php with its details. The validation rules
 // (validate.php, gamedata.json) and the playable files (public/play/<slug>) come from the game's build
-// and are added with bin/import-game.php. A game with 'published' => false only exists for test players
-// and admins: page, files and API answer everyone else with 404.
+// and are added with bin/import-game.php.
+// Who sees a game is its release stage: only admins, also test players, or everyone. The admin area sets
+// from when (table game_release); a new game starts with 'release' from game.php, without it only admins see
+// it. Page, files and API answer everyone who may not see the game with 404, just like for an unknown game.
 final class Games
 {
+    public const STAGES = ['admin', 'test', 'public'];
+
     private static ?array $all = null;
 
     public static function all(): array
     {
         if (self::$all === null) {
             $games = [];
+            $release = array_column(Db::all('SELECT game, test_at, public_at FROM game_release'), null, 'game');
+            $now = Db::time();
             foreach (glob(Config::get('games_dir') . '/*/game.php') ?: [] as $file) {
                 $slug = basename(dirname($file));
-                $games[$slug] = (require $file) + [
+                $conf = require $file;
+                // older entries said 'published' => true instead of 'release' => 'public'
+                $initial = $conf['release'] ?? (($conf['published'] ?? null) === true ? 'public' : 'admin');
+                $games[$slug] = $conf + [
                     'slug' => $slug,
                     'order' => 100,
                     'max_hours' => 6,
                     'level_word' => 'Level',
                     'save_state' => [],
                     'exclusive' => [],
-                    'published' => true,
                     'installed' => is_file(Config::get('play_dir') . "/$slug/index.html") && is_file(dirname($file) . '/validate.php') && is_file(dirname($file) . '/gamedata.json'),
                 ];
+                $row = $release[$slug] ?? self::firstRelease($slug, $initial);
+                $stage = self::stageAt($row, $now);
+                // published: everyone sees it; results from before only count in lists while it isn't
+                $games[$slug] = ['test_at' => $row['test_at'], 'public_at' => $row['public_at'], 'stage' => $stage, 'published' => $stage === 'public'] + $games[$slug];
             }
             uasort($games, fn ($a, $b) => [$a['order'], $a['title']] <=> [$b['order'], $b['title']]);
             self::$all = $games;
@@ -36,10 +48,41 @@ final class Games
         return self::$all;
     }
 
-    // The games the visitor may see: all published ones, for test players and admins also the others
+    // The games the visitor may see: the published ones, test players also those in the test stage, admins all
     public static function visible(): array
     {
-        return array_filter(self::all(), fn (array $game): bool => $game['published'] || Session::isTester());
+        return array_filter(self::all(), fn (array $game): bool => match ($game['stage']) {
+            'public' => true,
+            'test' => Session::isTester(),
+            default => Session::hasAdminRole(),
+        });
+    }
+
+    // Stage at a point in time (UTC, database format) from the release times
+    public static function stageAt(array $row, string $now): string
+    {
+        return match (true) {
+            $row['public_at'] !== null && $row['public_at'] <= $now => 'public',
+            $row['test_at'] !== null && $row['test_at'] <= $now => 'test',
+            default => 'admin',
+        };
+    }
+
+    // Release times of a game the portal sees for the first time, from 'release' in game.php
+    private static function firstRelease(string $slug, mixed $stage): array
+    {
+        $now = Db::time();
+        $row = ['test_at' => $stage === 'test' ? $now : null, 'public_at' => $stage === 'public' ? $now : null];
+        Db::run('INSERT IGNORE INTO game_release (game, test_at, public_at, updated_at) VALUES (?, ?, ?, ?)', [$slug, $row['test_at'], $row['public_at'], $now]);
+        return Db::one('SELECT test_at, public_at FROM game_release WHERE game = ?', [$slug]) ?? $row;
+    }
+
+    // Set the release times (UTC or null) from the admin area
+    public static function setRelease(string $slug, ?string $testAt, ?string $publicAt): void
+    {
+        Db::run('INSERT INTO game_release (game, test_at, public_at, updated_at) VALUES (?, ?, ?, ?)
+            ON DUPLICATE KEY UPDATE test_at = VALUES(test_at), public_at = VALUES(public_at), updated_at = VALUES(updated_at)', [$slug, $testAt, $publicAt, Db::time()]);
+        self::$all = null;
     }
 
     public static function get(string $slug): array

@@ -6,7 +6,7 @@ $me = $user['name'] ?? null;
   <svg class="ring" viewBox="0 0 1200 520" aria-hidden="true" preserveAspectRatio="xMidYMid slice"><ellipse cx="960" cy="270" rx="520" ry="120" transform="rotate(-17 960 270)"/></svg>
   <div class="wrap two">
     <div>
-      <?php if (!$game['published']): ?><p class="notice" role="status"><?= e(t('Dieses Spiel ist noch nicht veröffentlicht. Nur Tester und die Verwaltung sehen es, Ergebnisse aus der Testphase kommen in keine öffentliche Bestenliste.')) ?></p><?php endif ?>
+      <?php if (!$game['published']): ?><p class="notice" role="status"><?= e($game['stage'] === 'test' ? t('Dieses Spiel ist noch nicht veröffentlicht. Nur Tester und die Verwaltung sehen es, Ergebnisse aus der Testphase kommen in keine öffentliche Bestenliste.') : t('Dieses Spiel ist noch nicht freigeschaltet. Nur Admins sehen es, Ergebnisse von jetzt kommen in keine öffentliche Bestenliste.')) ?></p><?php endif ?>
       <p class="genre"><?= e(Games::text($game, 'genre')) ?></p>
       <h1><?= e($game['title']) ?></h1>
       <p><?= e(Games::text($game, 'description')) ?></p>

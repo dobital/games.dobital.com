@@ -2,6 +2,7 @@
 // Tiny game for the tests only: three levels, 100 points per hit
 return [
     'title' => 'Testspiel',
+    'release' => 'public',
     'prefix' => 'ts',
     'genre' => 'Test',
     'tagline' => 'Nur für Tests.',

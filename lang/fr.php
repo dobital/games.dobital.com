@@ -251,7 +251,9 @@ return [
     // Repeat password
     'Neues Passwort wiederholen' => 'Répète le nouveau mot de passe',
     'Die beiden neuen Passwörter stimmen nicht überein.' => 'Les deux nouveaux mots de passe ne correspondent pas.',
-    // Games that are not published yet (test players only)
+    // Games that are not published yet (test stage: test players and admins, before that admins only)
     'Noch nicht öffentlich' => 'Pas encore public',
+    'Nur für Admins sichtbar' => 'Visible uniquement par les admins',
+    'Dieses Spiel ist noch nicht freigeschaltet. Nur Admins sehen es, Ergebnisse von jetzt kommen in keine öffentliche Bestenliste.' => 'Ce jeu n’est pas encore débloqué. Seuls les admins le voient, et les résultats obtenus maintenant n’apparaîtront dans aucun classement public.',
     'Dieses Spiel ist noch nicht veröffentlicht. Nur Tester und die Verwaltung sehen es, Ergebnisse aus der Testphase kommen in keine öffentliche Bestenliste.' => 'Ce jeu n’est pas encore publié. Seuls les testeurs et l’administration le voient, et les résultats de la phase de test n’apparaîtront dans aucun classement public.',
 ];

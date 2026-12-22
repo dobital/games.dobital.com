@@ -8,6 +8,17 @@ for (const el of document.querySelectorAll('[data-confirm]')) {
 const root = document.documentElement;
 const words = document.body.dataset;
 
+// Admin player list: "Ändern" opens the edit row below the player in place (without JavaScript: via the address)
+for (const link of document.querySelectorAll('[data-edit-toggle]')) {
+  const row = document.getElementById(link.dataset.editToggle);
+  link.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    row.hidden = !row.hidden;
+    link.setAttribute('aria-expanded', String(!row.hidden));
+    if (!row.hidden) row.querySelector('button, select, input:not([type="hidden"])')?.focus({ preventScroll: true });
+  });
+}
+
 // Light and dark theme. Without a choice of its own, the page follows the system.
 const themeButton = document.querySelector('[data-theme-toggle]');
 const themeColor = document.querySelector('meta[name="theme-color"]');

@@ -5,8 +5,9 @@ return [
     'prefix' => 'sp', // prefix of the function names in validate.php
     'lang_key' => 'slopball.lang', // where the game stores its language; the portal sets it when the language is switched
     'order' => 3,
-    // false: only test players and admins see the game (page, files, API), its results stay out of public leaderboards
-    'published' => false,
+    // Who sees the game when the portal first finds it: 'admin' (only admins, the default), 'test' (also test
+    // players) or 'public' (everyone). After that the admin area decides (Verwaltung → Spiele).
+    'release' => 'test',
     'genre' => ['de' => 'Flipper', 'en' => 'Pinball', 'fr' => 'Flipper'],
     'tagline' => [
         'de' => 'Drei Tische. Käfer, Kristalle und ein schwarzes Loch.',

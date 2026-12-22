@@ -5,8 +5,9 @@ return [
     'prefix' => 'cc', // prefix of the function names in validate.php
     'lang_key' => 'chromachute.lang', // where the game stores its language; the portal sets it when the language is switched
     'order' => 2,
-    // false: only test players and admins see the game (page, files, API), its results stay out of public leaderboards
-    'published' => true,
+    // Who sees the game when the portal first finds it: 'admin' (only admins, the default), 'test' (also test
+    // players) or 'public' (everyone). After that the admin area decides (Verwaltung → Spiele).
+    'release' => 'public',
     'genre' => ['de' => 'Puzzle', 'en' => 'Puzzle', 'fr' => 'Réflexion'],
     'tagline' => [
         'de' => 'Kristalle fangen, Linien verschmelzen.',

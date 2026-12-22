@@ -42,6 +42,19 @@ final class View
     }
 
     // Thousands separators as usual in the language: 186.335, 186,335, 186 335
+    // Value for a datetime-local field (German time) from a UTC time
+    public static function dateInput(?string $utc): string
+    {
+        return $utc ? (new DateTimeImmutable($utc, new DateTimeZone('UTC')))->setTimezone(new DateTimeZone('Europe/Berlin'))->format('Y-m-d\TH:i') : '';
+    }
+
+    // Address of the current page with some query parameters changed; null removes one
+    public static function query(array $changes): string
+    {
+        $params = array_filter(array_merge($_GET, $changes), fn ($v): bool => $v !== null && $v !== '');
+        return Http::path() . ($params ? '?' . http_build_query($params) : '');
+    }
+
     public static function number(int $n): string
     {
         return number_format($n, 0, '', ['de' => '.', 'en' => ',', 'fr' => "\u{202F}"][Lang::current()]);

@@ -251,7 +251,9 @@ return [
     // Repeat password
     'Neues Passwort wiederholen' => 'Repeat new password',
     'Die beiden neuen Passwörter stimmen nicht überein.' => 'The two new passwords don’t match.',
-    // Games that are not published yet (test players only)
+    // Games that are not published yet (test stage: test players and admins, before that admins only)
     'Noch nicht öffentlich' => 'Not public yet',
+    'Nur für Admins sichtbar' => 'Visible to admins only',
+    'Dieses Spiel ist noch nicht freigeschaltet. Nur Admins sehen es, Ergebnisse von jetzt kommen in keine öffentliche Bestenliste.' => 'This game hasn’t been released yet. Only admins can see it, and results from now won’t appear on any public leaderboard.',
     'Dieses Spiel ist noch nicht veröffentlicht. Nur Tester und die Verwaltung sehen es, Ergebnisse aus der Testphase kommen in keine öffentliche Bestenliste.' => 'This game isn’t published yet. Only testers and admins can see it, and results from the test phase won’t appear on any public leaderboard.',
 ];

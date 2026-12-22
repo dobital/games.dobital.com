@@ -14,7 +14,7 @@ final class GameApi
     public static function handle(string $slug, string $endpoint): Response
     {
         $methods = ['start' => 'POST', 'level' => 'POST', 'submit' => 'POST', 'save' => 'POST', 'scores' => 'GET', 'me' => 'GET', 'saves' => 'GET', 'exclusive' => 'GET'];
-        $game = Games::visible()[$slug] ?? null; // unpublished: only for test players and admins
+        $game = Games::visible()[$slug] ?? null; // not released: only for test players or admins
         if (!$game || !$game['installed'] || !isset($methods[$endpoint])) {
             return self::fail('not_found', 404);
         }

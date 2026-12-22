@@ -84,7 +84,14 @@ final class Session
         return $u !== null && Users::role($u) === 'admin' && $u['totp_secret'] !== null && (bool) $u['session_mfa'];
     }
 
-    // Test player or admin: may see and play games that are not published yet
+    // Admin role, also without two-factor login: sees every game, whatever its stage
+    public static function hasAdminRole(): bool
+    {
+        $u = self::load();
+        return $u !== null && Users::role($u) === 'admin';
+    }
+
+    // Test player or admin: may see and play games in the test stage
     public static function isTester(): bool
     {
         $u = self::load();

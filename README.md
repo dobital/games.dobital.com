@@ -29,7 +29,7 @@ Die Spiele bleiben eigene Repositories. Ins Portal kommt ihr fertiger Build:
 
 Die Dateien landen in `public/play/<kürzel>/`, Prüfregeln und Spieldaten in `games/<kürzel>/`. Beides steht nicht im Git, muss also vor dem Hochladen erzeugt werden.
 
-**Neues Spiel:** `games/<kürzel>/game.php` nach einem vorhandenen Vorbild anlegen, Titelbild als `public/assets/games/<kürzel>.webp` (1140 × 642) ablegen, importieren. Mit `'published' => false` sehen es zunächst nur Tester (siehe Rollen). Das Spiel braucht in `api/lib/validate.php` die vier Funktionen `<prefix>_clean_stats`, `_level_errors`, `_level_score` und `_clean_name` und in `api/gamedata.json` eine Liste `levels`, so wie Starbugs und Chroma Chute.
+**Neues Spiel:** `games/<kürzel>/game.php` nach einem vorhandenen Vorbild anlegen, Titelbild als `public/assets/games/<kürzel>.webp` (1140 × 642) ablegen, importieren. Zunächst sehen es nur Admins; für Tester und für alle wird es unter Verwaltung → Spiele freigeschaltet (siehe unten). Mit `'release' => 'test'` oder `'public'` in `game.php` startet es gleich in dieser Stufe. Das Spiel braucht in `api/lib/validate.php` die vier Funktionen `<prefix>_clean_stats`, `_level_errors`, `_level_score` und `_clean_name` und in `api/gamedata.json` eine Liste `levels`, so wie Starbugs und Chroma Chute.
 
 ## Sprachen
 
@@ -48,21 +48,22 @@ Unter Verwaltung → Einladungen gehen Einladungen per E-Mail raus, in der gewä
 
 Auf derselben Seite lässt sich die Registrierung auf „nur mit Einladung“ umstellen, etwa für einen geschlossenen Test. Dann verschwinden die Knöpfe „Konto anlegen“, `/register` erklärt ohne Einladung, dass es gerade nur mit Einladung geht, und Spielen ohne Konto und Anmelden bleiben, wie sie sind.
 
-## Rollen und unveröffentlichte Spiele
+## Rollen und Freigabe der Spiele
 
 Jedes Konto hat eine Rolle, vergeben unter Verwaltung → Spieler. Jede Änderung steht im Protokoll der Übersicht.
 
 | Rolle | darf |
 |---|---|
 | `player` | spielen, Standard für jedes neue Konto |
-| `test-player` | zusätzlich Spiele, die noch nicht veröffentlicht sind |
-| `admin` | alles; die Verwaltung aber nur mit Zwei-Faktor-Anmeldung |
+| `test-player` | zusätzlich Spiele, die für Tester freigeschaltet sind |
+| `admin` | alles, auch jedes noch nicht freigeschaltete Spiel; die Verwaltung aber nur mit Zwei-Faktor-Anmeldung |
 
 - Seine eigene Admin-Rolle kann niemand abgeben, nur ein anderer Admin kann sie wegnehmen. So bleibt immer ein Admin übrig.
 - **`admin_emails`** in `config.php` bleibt der Rückweg: Wer mit einer dieser Adressen angemeldet ist, ist immer Admin, egal welche Rolle am Konto steht. So kommt der erste Admin ohne Eingriff in die Datenbank hinein, und wer den Server betreibt, kann sich nicht aussperren. Mehr Rechte als bisher gibt das nicht: Wer `config.php` ändern kann, kann ohnehin alles. In der Spielerliste stehen diese Konten mit dem Vermerk `(admin_emails)`, ihre Rolle lässt sich dort nicht wegnehmen. Weitere Admins brauchen keinen Eintrag in der Liste.
-- **Unveröffentlicht:** Steht in `games/<kürzel>/game.php` `'published' => false`, sehen nur Tester und Admins das Spiel: auf der Startseite (mit dem Vermerk „Noch nicht öffentlich“), unter `/games/<kürzel>` (mit Hinweis), seine Dateien unter `/play/<kürzel>/` und seine Schnittstelle. Alle anderen bekommen dieselbe 404 wie für ein Spiel, das es nicht gibt. Ohne Angabe gilt ein Spiel als veröffentlicht.
-- Ergebnisse aus dieser Zeit werden als Test markiert (`scores.test`). Tester sehen sie in den Listen des Spiels. Sobald es veröffentlicht ist, erscheinen sie in keiner Bestenliste mehr, auch nicht in der Verwaltung.
-- Damit die Sperre greift, liefert `index.php` alle Dateien unter `/play/` aus, nicht der Webserver direkt. Sie gehen mit `ETag` und `Cache-Control: no-cache` raus, ein neuer Import ist also sofort da; unveröffentlichte zusätzlich mit `private`, damit kein fremder Zwischenspeicher sie aufhebt. PHP-Dateien und versteckte Dateien in diesen Ordnern liefert es nie aus.
+- **Freigabe in Stufen** unter Verwaltung → Spiele: 1. nur Admins, 2. auch Tester, 3. alle, auch Gäste. Für Stufe 2 und 3 lässt sich je ein Zeitpunkt (deutsche Zeit) eintragen; ab dann gilt die Stufe von selbst, ohne Cron. Daneben gibt es „Jetzt für Tester freischalten“, „Jetzt für alle freischalten“ und „Nur für Admins“ (löscht den Zeitplan). Jede Änderung steht im Protokoll. Gespeichert wird das in der Tabelle `game_release`; findet das Portal ein Spiel zum ersten Mal, legt es die Zeile mit der Stufe aus `'release'` in `game.php` an (ohne Angabe: nur Admins).
+- Wer ein Spiel noch nicht sehen darf, bekommt für Startseite, `/games/<kürzel>`, die Dateien unter `/play/<kürzel>/` und die Schnittstelle dieselbe 404 wie für ein Spiel, das es nicht gibt. Tester sehen es mit dem Vermerk „Noch nicht öffentlich“, Admins in Stufe 1 mit „Nur für Admins sichtbar“, die Spielseite zeigt jeweils einen Hinweis.
+- Ergebnisse aus der Zeit vor der Freigabe für alle werden als Test markiert (`scores.test`). Tester sehen sie in den Listen des Spiels. Sobald es für alle freigeschaltet ist, erscheinen sie in keiner Bestenliste mehr, auch nicht in der Verwaltung.
+- Damit die Sperre greift, liefert `index.php` alle Dateien unter `/play/` aus, nicht der Webserver direkt. Sie gehen mit `ETag` und `Cache-Control: no-cache` raus, ein neuer Import ist also sofort da; noch nicht für alle freigeschaltete zusätzlich mit `private`, damit kein fremder Zwischenspeicher sie aufhebt. PHP-Dateien und versteckte Dateien in diesen Ordnern liefert es nie aus.
 
 ## Veröffentlichen
 

@@ -33,6 +33,8 @@
   --field-line: #8fa9c6;
   --ok-bg: #dff3e6;
   --ok-ink: #0b4d28;
+  --warn-bg: #fff1c9;
+  --warn-ink: #6b4b00;
   --danger: #b3261e;
   --shadow: rgb(11 31 58 / 0.16);
 }
@@ -54,6 +56,8 @@
   --field-line: #4d6688;
   --ok-bg: #12351f;
   --ok-ink: #a6e3bd;
+  --warn-bg: #3d3010;
+  --warn-ink: #f5d98a;
   --shadow: rgb(0 0 0 / 0.4);
 }
 
@@ -883,6 +887,138 @@ td form {
   gap: 10px;
   width: 220px;
   padding-top: 12px;
+}
+/* Player list: the edit row opens below the player, its forms side by side from the left */
+.players .toggle {
+  font-weight: 650;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.players .toggle::before {
+  content: '▸ ';
+}
+.players .toggle[aria-expanded='true']::before {
+  content: '▾ ';
+}
+.players tr.edit {
+  border-top: 0;
+  background: var(--mist);
+}
+.edit-forms {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: 16px 28px;
+  padding: 6px 0 10px;
+}
+.edit-forms form {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+}
+.edit-forms .label {
+  font-weight: 650;
+}
+.edit-forms .row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 3.2rem; /* as high as a text field, so all buttons sit on one line */
+}
+.edit-forms .row input,
+.edit-forms .row select {
+  width: 11em;
+  margin-top: 0;
+}
+.edit-forms .btn {
+  flex: none;
+}
+/* Games: release in stages, each with its point in time */
+.release {
+  margin-top: 20px;
+  background: var(--paper);
+  border-radius: 14px;
+  padding: 22px 26px;
+}
+.release-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 12px;
+}
+.release-head h2 {
+  margin: 0;
+}
+.release-head .state {
+  margin: 0;
+}
+.state.stage-test {
+  background: var(--warn-bg);
+  color: var(--warn-ink);
+}
+.state.warn {
+  background: var(--warn-bg);
+  color: var(--warn-ink);
+}
+.state.stage-public {
+  background: var(--ok-bg);
+  color: var(--ok-ink);
+}
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin: 18px 0 6px;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+.steps li {
+  display: grid;
+  gap: 2px;
+  padding: 10px 14px;
+  border: 2px solid var(--line);
+  border-radius: 10px;
+  color: var(--soft);
+}
+.steps li::before {
+  counter-increment: step;
+  content: counter(step) '. Stufe';
+  font-size: 0.85rem;
+}
+.steps li.done {
+  border-color: var(--blue);
+  color: var(--ink);
+}
+.steps li.on {
+  background: var(--mist);
+}
+.schedule {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px 20px;
+  margin-top: 18px;
+}
+.schedule input {
+  width: 15em;
+}
+.schedule .btn {
+  flex: none;
+}
+.release-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+.release-actions form {
+  margin: 0;
+}
+@media (max-width: 640px) {
+  .steps {
+    grid-template-columns: 1fr;
+  }
 }
 .chip {
   display: inline-block;
